@@ -1,0 +1,458 @@
+/* Pathway course format. Colours are defined once and reused; the trail is the signature element. */
+.format-pathway {
+    --pathway-ink: #1d2b3a;
+    --pathway-done: #2f8f5b;
+    --pathway-weak: #d9701a;
+    --pathway-now: #2f6fed;
+    --pathway-idle: #8794a3;
+    --pathway-track: #d6dde5;
+    --pathway-surface: #f1f4f8;
+    --pathway-shift: 2.6rem;
+}
+
+.format-pathway .pathway-hero {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+    gap: 0.75rem;
+    margin-bottom: 1rem;
+}
+
+.format-pathway .pathway-stat {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.85rem 1rem;
+    border-radius: 1rem;
+    background: var(--pathway-surface);
+    color: var(--pathway-ink);
+}
+
+.format-pathway .pathway-stat-body {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-width: 0;
+    gap: 0.15rem;
+}
+
+.format-pathway .pathway-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    border-radius: 50%;
+    background: var(--pathway-now);
+    color: #fff;
+    font-size: 1.25rem;
+    font-weight: 700;
+}
+
+.format-pathway .pathway-bar {
+    height: 0.6rem;
+    border-radius: 0.3rem;
+}
+
+.format-pathway .pathway-streak .fa-fire {
+    font-size: 1.9rem;
+    color: var(--pathway-weak);
+}
+
+.format-pathway .pathway-streak.is-idle .fa-fire {
+    color: var(--pathway-idle);
+}
+
+.format-pathway .pathway-ring {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.9rem;
+    height: 2.9rem;
+    border-radius: 50%;
+    background: conic-gradient(var(--pathway-done) calc(var(--pct) * 1%), var(--pathway-track) 0);
+    font-weight: 700;
+    position: relative;
+}
+
+.format-pathway .pathway-ring span {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.1rem;
+    height: 2.1rem;
+    border-radius: 50%;
+    background: var(--pathway-surface);
+    font-size: 0.85rem;
+}
+
+.format-pathway .pathway-goal.is-reached .pathway-ring span {
+    background: var(--pathway-done);
+    color: #fff;
+}
+
+.format-pathway .pathway-continue {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem;
+    margin-bottom: 1rem;
+}
+
+.format-pathway .pathway-card {
+    margin-bottom: 1rem;
+    padding: 1rem 1.25rem;
+    border: 1px solid var(--pathway-track);
+    border-radius: 1rem;
+}
+
+.format-pathway .pathway-weak {
+    border-color: var(--pathway-weak);
+}
+
+.format-pathway .pathway-review-item {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.6rem 0;
+    border-top: 1px solid var(--pathway-track);
+}
+
+.format-pathway .pathway-review-icon {
+    width: 1.75rem;
+    height: 1.75rem;
+}
+
+.format-pathway .pathway-review-main {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-width: 10rem;
+}
+
+.format-pathway .pathway-dots {
+    display: inline-flex;
+    gap: 0.2rem;
+    margin-top: 0.2rem;
+}
+
+.format-pathway .pathway-dot {
+    width: 0.5rem;
+    height: 0.5rem;
+    border-radius: 50%;
+    background: var(--pathway-track);
+}
+
+.format-pathway .pathway-dot.is-on {
+    background: var(--pathway-done);
+}
+
+.format-pathway .pathway-plan summary {
+    cursor: pointer;
+}
+
+.format-pathway .pathway-days li {
+    display: flex;
+    justify-content: space-between;
+    padding: 0.3rem 0.5rem;
+    border-radius: 0.5rem;
+}
+
+.format-pathway .pathway-days li.is-today {
+    background: var(--pathway-surface);
+    font-weight: 600;
+}
+
+.format-pathway .pathway-unit {
+    margin: 2rem 0;
+}
+
+.format-pathway .pathway-unit-banner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.5rem;
+    padding: 0.9rem 1.25rem;
+    border-radius: 1rem;
+    background: var(--pathway-ink);
+    color: #fff;
+}
+
+.format-pathway .pathway-unit-banner h3 {
+    margin: 0;
+    font-size: 1.25rem;
+    color: inherit;
+}
+
+.format-pathway .pathway-unit.is-complete .pathway-unit-banner {
+    background: var(--pathway-done);
+}
+
+.format-pathway .pathway-trail {
+    position: relative;
+    margin: 0;
+    padding: 1.5rem 0;
+    list-style: none;
+}
+
+.format-pathway .pathway-trail::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 50%;
+    border-left: 0.3rem dotted var(--pathway-track);
+}
+
+.format-pathway .pathway-node {
+    position: relative;
+    display: flex;
+    justify-content: center;
+    margin: 0 0 1.5rem;
+    transform: translateX(calc((var(--shift, 0) - 2) * var(--pathway-shift)));
+}
+
+.format-pathway .pos-0 { --shift: 0; }
+.format-pathway .pos-1 { --shift: 1; }
+.format-pathway .pos-2 { --shift: 2; }
+.format-pathway .pos-3 { --shift: 3; }
+.format-pathway .pos-4 { --shift: 4; }
+
+.format-pathway .pathway-node-btn {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    max-width: 9rem;
+    text-align: center;
+    color: var(--pathway-ink);
+    text-decoration: none;
+}
+
+.format-pathway .pathway-node-circle {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 4.5rem;
+    height: 4.5rem;
+    border-radius: 50%;
+    background: #fff;
+    border: 0.3rem solid var(--pathway-now);
+    box-shadow: 0 0.35rem 0 var(--pathway-track);
+    transition: transform 0.15s ease;
+}
+
+.format-pathway a.pathway-node-btn[href]:hover .pathway-node-circle,
+.format-pathway a.pathway-node-btn[href]:focus-visible .pathway-node-circle {
+    transform: translateY(-0.15rem);
+}
+
+.format-pathway a.pathway-node-btn:focus-visible {
+    outline: 0.2rem solid var(--pathway-now);
+    outline-offset: 0.4rem;
+    border-radius: 1rem;
+}
+
+.format-pathway .pathway-node-icon {
+    width: 2rem;
+    height: 2rem;
+}
+
+.format-pathway .pathway-node-badge {
+    position: absolute;
+    right: -0.35rem;
+    bottom: -0.35rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.6rem;
+    height: 1.6rem;
+    border-radius: 50%;
+    background: var(--pathway-now);
+    color: #fff;
+    font-size: 0.7rem;
+}
+
+.format-pathway .pathway-node-badge .icon {
+    margin: 0;
+    width: auto;
+    height: auto;
+    font-size: inherit;
+    color: inherit;
+}
+
+.format-pathway .pathway-node-label {
+    margin-top: 0.6rem;
+    font-weight: 600;
+    line-height: 1.2;
+}
+
+.format-pathway .is-done .pathway-node-circle {
+    border-color: var(--pathway-done);
+}
+
+.format-pathway .is-done .pathway-node-badge {
+    background: var(--pathway-done);
+}
+
+.format-pathway .is-weak .pathway-node-circle {
+    border-color: var(--pathway-weak);
+}
+
+.format-pathway .is-weak .pathway-node-badge {
+    background: var(--pathway-weak);
+}
+
+.format-pathway .is-locked .pathway-node-circle {
+    border-color: var(--pathway-track);
+    background: var(--pathway-surface);
+}
+
+.format-pathway .is-locked .pathway-node-badge {
+    background: var(--pathway-idle);
+}
+
+.format-pathway .is-locked .pathway-node-icon {
+    opacity: 0.45;
+}
+
+.format-pathway .is-locked .pathway-node-btn {
+    color: var(--pathway-idle);
+    cursor: not-allowed;
+}
+
+.format-pathway .is-current .pathway-node-circle {
+    width: 5.5rem;
+    height: 5.5rem;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .format-pathway .is-current .pathway-node-circle {
+        animation: pathway-pulse 2s ease-in-out infinite;
+    }
+}
+
+@keyframes pathway-pulse {
+    0%,
+    100% {
+        box-shadow: 0 0.35rem 0 var(--pathway-track), 0 0 0 0 rgba(47, 111, 237, 0.45);
+    }
+
+    50% {
+        box-shadow: 0 0.35rem 0 var(--pathway-track), 0 0 0 0.8rem rgba(47, 111, 237, 0);
+    }
+}
+
+@media (max-width: 575.98px) {
+    .format-pathway {
+        --pathway-shift: 1.7rem;
+    }
+}
+
+.format-pathway .pathway-node-wrap {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+.format-pathway .pathway-flag {
+    padding: 0.1rem 0.4rem;
+    font-size: 0.8rem;
+}
+
+.format-pathway .pathway-medals {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
+    gap: 0.75rem;
+    margin: 0;
+    padding: 0;
+}
+
+.format-pathway .pathway-medal {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.25rem;
+    padding: 0.75rem 0.5rem;
+    border-radius: 1rem;
+    background: var(--pathway-surface);
+    color: var(--pathway-ink);
+    text-align: center;
+}
+
+.format-pathway .pathway-medal-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 3rem;
+    height: 3rem;
+    border-radius: 50%;
+    background: var(--pathway-idle);
+    color: #fff;
+    font-size: 1.3rem;
+}
+
+.format-pathway .pathway-medal-icon .icon {
+    margin: 0;
+    width: auto;
+    height: auto;
+    font-size: inherit;
+    color: inherit;
+}
+
+.format-pathway .pathway-medal.is-earned .pathway-medal-icon {
+    background: var(--pathway-done);
+}
+
+.format-pathway .pathway-medal.is-locked .pathway-medal-icon {
+    opacity: 0.6;
+}
+
+.format-pathway .pathway-medal.is-new {
+    outline: 0.15rem solid var(--pathway-weak);
+}
+
+.format-pathway .pathway-board-form {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 0.5rem;
+    margin-bottom: 1rem;
+}
+
+.format-pathway .pathway-board-form .pathway-field {
+    flex: 1;
+    min-width: 12rem;
+    margin: 0;
+}
+
+.format-pathway .pathway-board-list li {
+    display: grid;
+    grid-template-columns: 2rem 1fr auto;
+    gap: 0.5rem;
+    padding: 0.3rem 0.5rem;
+    border-radius: 0.5rem;
+}
+
+.format-pathway .pathway-board-list li.is-me {
+    background: var(--pathway-surface);
+    font-weight: 600;
+}
+
+.format-pathway .pathway-team-list li {
+    display: grid;
+    grid-template-columns: 2rem 1fr auto auto;
+    gap: 0.75rem;
+    padding: 0.3rem 0.5rem;
+    border-radius: 0.5rem;
+}
+
+.format-pathway .pathway-team-list li.is-me {
+    background: var(--pathway-surface);
+    font-weight: 600;
+}
+
+.format-pathway.pathway-dashboard .pathway-stat-body strong {
+    font-size: 1.5rem;
+}

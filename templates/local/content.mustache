@@ -1,0 +1,353 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template format_pathway/local/content
+
+    The learner view of a course: stats, weak spots, study plan and the winding trail of units.
+
+    Example context (json):
+    {
+        "courseid": 2,
+        "summary": {
+            "xp": 135, "level": 2, "levelpercent": 23, "xptonext": 115, "streak": 3, "beststreak": 5,
+            "hasstreak": true, "donetoday": true, "xptoday": 20, "goal": 30, "goalpct": 66, "goalreached": false
+        },
+        "hasunits": true,
+        "units": [
+            {
+                "number": 1, "name": "Greetings", "done": 1, "total": 2, "percent": 50, "iscomplete": false,
+                "nodes": [
+                    {
+                        "cmid": 5, "name": "Welcome page", "url": "https://example.com/mod/page/view.php?id=5",
+                        "hasurl": true, "iconurl": "https://example.com/icon.svg", "state": "done",
+                        "statelabel": "Completed", "badgeicon": "fa-check", "pos": 2, "isflagged": false, "canflag": true
+                    },
+                    {
+                        "cmid": 6, "name": "Quiz one", "url": "https://example.com/mod/quiz/view.php?id=6",
+                        "hasurl": true, "iconurl": "https://example.com/icon.svg", "state": "current",
+                        "statelabel": "Up next", "badgeicon": "fa-play", "pos": 3, "isflagged": true, "canflag": true
+                    }
+                ]
+            }
+        ],
+        "hasnext": true,
+        "next": {"name": "Quiz one", "url": "https://example.com/mod/quiz/view.php?id=6"},
+        "allcomplete": false,
+        "hasreviews": true,
+        "duecount": 1,
+        "reviewitems": [
+            {
+                "cmid": 5, "name": "Welcome page", "url": "https://example.com/mod/page/view.php?id=5", "hasurl": true,
+                "iconurl": "https://example.com/icon.svg", "box": 2, "isdue": true, "nextreviewdate": "5/12/26",
+                "dots": [{"on": true}, {"on": true}, {"on": false}, {"on": false}, {"on": false}]
+            }
+        ],
+        "hasplan": true,
+        "plantarget": "2026-12-20",
+        "mindate": "2026-12-05",
+        "plan": {
+            "targetdate": "Sunday, 20 December 2026", "daysleft": 16, "overdue": false, "hasdays": true,
+            "today": {"lessons": 1, "reviews": 1, "hastasks": true},
+            "days": [{"label": "Sat, 5 December", "lessons": 1, "reviews": 1, "istoday": true, "hastasks": true}],
+            "moredays": 9
+        },
+        "goaloptions": [{"value": 10, "selected": false}, {"value": 30, "selected": true}],
+        "badgesearned": 1,
+        "badgestotal": 8,
+        "badges": [
+            {
+                "key": "firststep", "name": "First step", "description": "Complete your first activity.",
+                "icon": "fa-seedling", "earned": true, "earneddate": "5/12/26", "isnew": true
+            },
+            {
+                "key": "onaroll", "name": "On a roll", "description": "Reach a 3 day streak.",
+                "icon": "fa-fire", "earned": false, "earneddate": "", "isnew": false
+            }
+        ],
+        "boardenabled": true,
+        "boardjoined": true,
+        "boardnickname": "Pathfinder",
+        "weekly": [{"rank": 1, "name": "Pathfinder", "xp": 20, "isme": true}],
+        "alltime": [{"rank": 1, "name": "Pathfinder", "xp": 135, "isme": true}],
+        "candashboard": true,
+        "dashboardurl": "https://example.com/course/format/pathway/dashboard.php?courseid=2",
+        "haschallenge": true,
+        "challenge": {
+            "name": "Sprint week", "goalxp": 500, "totalxp": 240, "goalpct": 48, "goalreached": false,
+            "endsdate": "12/12/26", "hasteams": true,
+            "teams": [
+                {"rank": 1, "name": "Team Otter", "xp": 150, "members": 3, "ismine": true},
+                {"rank": 2, "name": "Team Fox", "xp": 90, "members": 3, "ismine": false}
+            ]
+        }
+    }
+}}
+<div class="format-pathway" data-region="pathway" data-courseid="{{courseid}}">
+    {{#summary}}
+    <section class="pathway-hero" aria-label="{{#str}} yourprogress, format_pathway {{/str}}">
+        <div class="pathway-stat pathway-level">
+            <span class="pathway-badge" aria-hidden="true">{{level}}</span>
+            <div class="pathway-stat-body">
+                <strong>{{#str}} level, format_pathway, {{level}} {{/str}}</strong>
+                <div class="progress pathway-bar">
+                    <div class="progress-bar" role="progressbar" style="width: {{levelpercent}}%" aria-valuenow="{{levelpercent}}" aria-valuemin="0" aria-valuemax="100"></div>
+                </div>
+                <small class="text-body-secondary">{{#str}} xptonext, format_pathway, {{xptonext}} {{/str}}</small>
+            </div>
+        </div>
+        <div class="pathway-stat pathway-streak {{^hasstreak}}is-idle{{/hasstreak}}">
+            <i class="icon fa fa-fire" aria-hidden="true"></i>
+            <div class="pathway-stat-body">
+                <strong>{{#str}} streakdays, format_pathway, {{streak}} {{/str}}</strong>
+                <small class="text-body-secondary">{{#str}} streakbest, format_pathway, {{beststreak}} {{/str}}</small>
+            </div>
+        </div>
+        <div class="pathway-stat pathway-goal {{#goalreached}}is-reached{{/goalreached}}">
+            <div class="pathway-ring" style="--pct: {{goalpct}}" role="img" aria-label="{{#str}} goalprogress, format_pathway, { "xp": {{xptoday}}, "goal": {{goal}} } {{/str}}">
+                <span>{{xptoday}}</span>
+            </div>
+            <div class="pathway-stat-body">
+                <strong>{{#str}} dailygoal, format_pathway {{/str}}</strong>
+                <small class="text-body-secondary">
+                    {{#goalreached}}{{#str}} goalreached, format_pathway {{/str}}{{/goalreached}}
+                    {{^goalreached}}{{#str}} goalprogress, format_pathway, { "xp": {{xptoday}}, "goal": {{goal}} } {{/str}}{{/goalreached}}
+                </small>
+            </div>
+        </div>
+    </section>
+    {{/summary}}
+
+    {{#candashboard}}
+    <div class="pathway-continue">
+        <a class="btn btn-outline-secondary" href="{{dashboardurl}}">
+            <i class="icon fa fa-chart-simple" aria-hidden="true"></i> {{#str}} dashboard, format_pathway {{/str}}
+        </a>
+    </div>
+    {{/candashboard}}
+
+    {{#hasnext}}
+    <div class="pathway-continue">
+        <a class="btn btn-primary btn-lg" href="{{next.url}}">
+            <i class="icon fa fa-play" aria-hidden="true"></i>
+            {{#str}} continuebutton, format_pathway {{/str}}
+        </a>
+        <span class="text-body-secondary">{{{next.name}}}</span>
+    </div>
+    {{/hasnext}}
+    {{#allcomplete}}
+    <div class="alert alert-success pathway-cheer" role="status">
+        <i class="icon fa fa-trophy" aria-hidden="true"></i> {{#str}} allcomplete, format_pathway {{/str}}
+    </div>
+    {{/allcomplete}}
+
+    {{#hasreviews}}
+    <section class="pathway-card pathway-weak" aria-labelledby="pathway-weak-title">
+        <h3 id="pathway-weak-title">
+            {{#str}} weakspots, format_pathway {{/str}}
+            {{#duecount}}<span class="badge text-bg-warning">{{duecount}}</span>{{/duecount}}
+        </h3>
+        <p class="text-body-secondary">{{#str}} weakspotsintro, format_pathway {{/str}}</p>
+        <ul class="pathway-review-list list-unstyled">
+            {{#reviewitems}}
+            <li class="pathway-review-item" data-cmid="{{cmid}}">
+                <img src="{{iconurl}}" alt="" class="pathway-review-icon">
+                <div class="pathway-review-main">
+                    {{#hasurl}}<a href="{{url}}">{{{name}}}</a>{{/hasurl}}
+                    {{^hasurl}}<span>{{{name}}}</span>{{/hasurl}}
+                    <span class="pathway-dots" role="img" aria-label="{{#str}} strength, format_pathway, {{box}} {{/str}}">
+                        {{#dots}}<i class="pathway-dot {{#on}}is-on{{/on}}"></i>{{/dots}}
+                    </span>
+                </div>
+                {{#isdue}}
+                <div class="pathway-review-actions">
+                    {{#hasurl}}<a class="btn btn-outline-secondary btn-sm" href="{{url}}">{{#str}} revisit, format_pathway {{/str}}</a>{{/hasurl}}
+                    <button type="button" class="btn btn-success btn-sm" data-action="review" data-remembered="1">{{#str}} gotit, format_pathway {{/str}}</button>
+                    <button type="button" class="btn btn-warning btn-sm" data-action="review" data-remembered="0">{{#str}} stillshaky, format_pathway {{/str}}</button>
+                </div>
+                {{/isdue}}
+                {{^isdue}}
+                <small class="text-body-secondary">{{#str}} nextreview, format_pathway, {{nextreviewdate}} {{/str}}</small>
+                {{/isdue}}
+            </li>
+            {{/reviewitems}}
+        </ul>
+    </section>
+    {{/hasreviews}}
+
+    {{#hasunits}}
+    <section class="pathway-card pathway-badges" aria-labelledby="pathway-badges-title">
+        <h3 id="pathway-badges-title">
+            {{#str}} badges, format_pathway {{/str}}
+            <small class="text-body-secondary">{{#str}} badgesearned, format_pathway, { "earned": {{badgesearned}}, "total": {{badgestotal}} } {{/str}}</small>
+        </h3>
+        <ul class="pathway-medals list-unstyled">
+            {{#badges}}
+            <li class="pathway-medal {{#earned}}is-earned{{/earned}}{{^earned}}is-locked{{/earned}} {{#isnew}}is-new{{/isnew}}">
+                <span class="pathway-medal-icon" aria-hidden="true"><i class="icon fa {{icon}}"></i></span>
+                <strong>{{name}}</strong>
+                <small class="text-body-secondary">
+                    {{#earned}}{{#str}} earnedon, format_pathway, {{earneddate}} {{/str}}{{/earned}}
+                    {{^earned}}{{description}}{{/earned}}
+                </small>
+                {{#isnew}}<span class="badge text-bg-success">{{#str}} newbadge, format_pathway {{/str}}</span>{{/isnew}}
+            </li>
+            {{/badges}}
+        </ul>
+    </section>
+
+    {{#haschallenge}}
+    {{#challenge}}
+    <section class="pathway-card pathway-challenge" aria-labelledby="pathway-challenge-title">
+        <h3 id="pathway-challenge-title">{{#str}} challenge, format_pathway {{/str}}: {{{name}}}</h3>
+        <p class="text-body-secondary">{{#str}} challengeends, format_pathway, {{endsdate}} {{/str}}</p>
+        <div class="progress pathway-bar">
+            <div class="progress-bar" role="progressbar" style="width: {{goalpct}}%" aria-valuenow="{{goalpct}}" aria-valuemin="0" aria-valuemax="100"></div>
+        </div>
+        <p class="mt-2">
+            {{#goalreached}}<i class="icon fa fa-trophy" aria-hidden="true"></i> {{#str}} challengereached, format_pathway {{/str}}{{/goalreached}}
+            {{^goalreached}}{{#str}} challengeprogress, format_pathway, { "xp": {{totalxp}}, "goal": {{goalxp}} } {{/str}}{{/goalreached}}
+        </p>
+        {{#hasteams}}
+        <h4>{{#str}} teamstandings, format_pathway {{/str}}</h4>
+        <ol class="pathway-team-list list-unstyled">
+            {{#teams}}
+            <li class="{{#ismine}}is-me{{/ismine}}">
+                <span>{{rank}}</span><span>{{{name}}}</span>
+                <span class="text-body-secondary">{{#str}} teammembers, format_pathway, {{members}} {{/str}}</span>
+                <span>{{#str}} xpvalue, format_pathway, {{xp}} {{/str}}</span>
+            </li>
+            {{/teams}}
+        </ol>
+        {{/hasteams}}
+    </section>
+    {{/challenge}}
+    {{/haschallenge}}
+
+    {{#boardenabled}}
+    <details class="pathway-card pathway-board" {{#boardjoined}}open{{/boardjoined}}>
+        <summary><strong>{{#str}} leaderboard, format_pathway {{/str}}</strong></summary>
+        {{^boardjoined}}<p class="text-body-secondary">{{#str}} boardintro, format_pathway {{/str}}</p>{{/boardjoined}}
+        <form class="pathway-board-form" data-action="boardform">
+            <div class="pathway-field">
+                <label for="pathway-nick">{{#str}} nickname, format_pathway {{/str}}</label>
+                <input type="text" id="pathway-nick" class="form-control" maxlength="40" value="{{boardnickname}}">
+            </div>
+            <button type="submit" class="btn btn-primary">
+                {{#boardjoined}}{{#str}} boardupdate, format_pathway {{/str}}{{/boardjoined}}
+                {{^boardjoined}}{{#str}} boardjoin, format_pathway {{/str}}{{/boardjoined}}
+            </button>
+            {{#boardjoined}}<button type="button" class="btn btn-link" data-action="leaveboard">{{#str}} boardleave, format_pathway {{/str}}</button>{{/boardjoined}}
+        </form>
+        {{#boardjoined}}
+        <h4>{{#str}} boardweekly, format_pathway {{/str}}</h4>
+        <ol class="pathway-board-list list-unstyled">
+            {{#weekly}}
+            <li class="{{#isme}}is-me{{/isme}}"><span>{{rank}}</span><span>{{name}}</span><span>{{#str}} xpvalue, format_pathway, {{xp}} {{/str}}</span></li>
+            {{/weekly}}
+        </ol>
+        <h4>{{#str}} boardalltime, format_pathway {{/str}}</h4>
+        <ol class="pathway-board-list list-unstyled">
+            {{#alltime}}
+            <li class="{{#isme}}is-me{{/isme}}"><span>{{rank}}</span><span>{{name}}</span><span>{{#str}} xpvalue, format_pathway, {{xp}} {{/str}}</span></li>
+            {{/alltime}}
+        </ol>
+        {{/boardjoined}}
+    </details>
+    {{/boardenabled}}
+
+    <details class="pathway-card pathway-plan" {{#hasplan}}open{{/hasplan}}>
+        <summary><strong>{{#str}} studyplan, format_pathway {{/str}}</strong></summary>
+        {{#plan}}
+            {{#overdue}}
+            <p class="alert alert-warning" role="status">{{#str}} planoverdue, format_pathway {{/str}}</p>
+            {{/overdue}}
+            {{^overdue}}
+            <p>{{#str}} plansummary, format_pathway, { "date": "{{targetdate}}", "days": {{daysleft}} } {{/str}}</p>
+            {{#today}}{{#hastasks}}
+            <p class="pathway-mission">
+                <i class="icon fa fa-bullseye" aria-hidden="true"></i>
+                {{#str}} planmission, format_pathway, { "lessons": {{lessons}}, "reviews": {{reviews}} } {{/str}}
+            </p>
+            {{/hastasks}}{{/today}}
+            {{#hasdays}}
+            <ol class="pathway-days list-unstyled">
+                {{#days}}
+                <li class="{{#istoday}}is-today{{/istoday}}">
+                    <span>{{label}}</span>
+                    <span class="text-body-secondary">{{#str}} plantasks, format_pathway, { "lessons": {{lessons}}, "reviews": {{reviews}} } {{/str}}</span>
+                </li>
+                {{/days}}
+            </ol>
+            {{#moredays}}<small class="text-body-secondary">{{#str}} planmoredays, format_pathway, {{moredays}} {{/str}}</small>{{/moredays}}
+            {{/hasdays}}
+            {{/overdue}}
+        {{/plan}}
+        {{^hasplan}}
+        <p class="text-body-secondary">{{#str}} planempty, format_pathway {{/str}}</p>
+        {{/hasplan}}
+        <form class="pathway-plan-form" data-action="saveplan">
+            <div class="pathway-field mb-2">
+                <label for="pathway-target">{{#str}} plantarget, format_pathway {{/str}}</label>
+                <input type="date" id="pathway-target" class="form-control" value="{{plantarget}}" min="{{mindate}}" required>
+            </div>
+            <div class="pathway-field mb-2">
+                <label for="pathway-goal">{{#str}} plangoal, format_pathway {{/str}}</label>
+                <select id="pathway-goal" class="form-select">
+                    {{#goaloptions}}<option value="{{value}}" {{#selected}}selected{{/selected}}>{{#str}} xpvalue, format_pathway, {{value}} {{/str}}</option>{{/goaloptions}}
+                </select>
+            </div>
+            <button type="submit" class="btn btn-primary">{{#str}} plansave, format_pathway {{/str}}</button>
+            {{#hasplan}}<button type="button" class="btn btn-link" data-action="clearplan">{{#str}} planclear, format_pathway {{/str}}</button>{{/hasplan}}
+        </form>
+    </details>
+
+    <div class="pathway-units">
+        {{#units}}
+        <section class="pathway-unit {{#iscomplete}}is-complete{{/iscomplete}}" id="section-{{sectionnum}}" aria-labelledby="pathway-unit-{{number}}">
+            <header class="pathway-unit-banner">
+                <h3 id="pathway-unit-{{number}}">{{{name}}}</h3>
+                <span class="pathway-unit-progress">{{#str}} unitprogress, format_pathway, { "done": {{done}}, "total": {{total}} } {{/str}}</span>
+            </header>
+            <ol class="pathway-trail">
+                {{#nodes}}
+                <li class="pathway-node is-{{state}} pos-{{pos}}">
+                    <div class="pathway-node-wrap">
+                    <a class="pathway-node-btn" {{#hasurl}}href="{{url}}"{{/hasurl}} {{^hasurl}}role="link" aria-disabled="true"{{/hasurl}}>
+                        <span class="pathway-node-circle">
+                            <img src="{{iconurl}}" alt="" class="pathway-node-icon">
+                            <span class="pathway-node-badge" aria-hidden="true"><i class="icon fa {{badgeicon}}"></i></span>
+                        </span>
+                        <span class="pathway-node-label">{{{name}}}<span class="visually-hidden"> ({{statelabel}})</span></span>
+                    </a>
+                    {{#canflag}}
+                    <button type="button" class="btn btn-link btn-sm pathway-flag" data-action="flag" data-cmid="{{cmid}}" data-flag="{{#isflagged}}0{{/isflagged}}{{^isflagged}}1{{/isflagged}}">
+                        {{#isflagged}}{{#str}} unmarkreview, format_pathway {{/str}}{{/isflagged}}
+                        {{^isflagged}}{{#str}} markreview, format_pathway {{/str}}{{/isflagged}}
+                    </button>
+                    {{/canflag}}
+                    </div>
+                </li>
+                {{/nodes}}
+            </ol>
+        </section>
+        {{/units}}
+    </div>
+    {{/hasunits}}
+    {{^hasunits}}
+    <div class="alert alert-info" role="status">{{#str}} nocompletion, format_pathway {{/str}}</div>
+    {{/hasunits}}
+</div>

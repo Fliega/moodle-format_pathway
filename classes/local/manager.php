@@ -1,0 +1,717 @@
+<?php
+// This file is part of Moodle - http://moodle.org/
+//
+// Moodle is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Moodle is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+
+namespace format_pathway\local;
+
+use completion_info;
+use stdClass;
+
+/**
+ * Database-backed progress manager for one learner in one course.
+ *
+ * @package    format_pathway
+ * @author     Fliega (https://github.com/Fliega)
+ * @copyright  2026 Fliega
+ * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
+class manager {
+    /** @var stdClass The course. */
+    private stdClass $course;
+
+    /** @var int The learner. */
+    private int $userid;
+
+    /**
+     * Constructor.
+     *
+     * @param stdClass $course The course record.
+     * @param int $userid The learner.
+     */
+    public function __construct(stdClass $course, int $userid) {
+        $this->course = $course;
+        $this->userid = $userid;
+    }
+
+    /**
+     * Course format options with safe defaults.
+     *
+     * @return array threshold, lock, goal and board keys.
+     */
+    public function get_options(): array {
+        global $CFG;
+        require_once($CFG->dirroot . '/course/lib.php');
+        $options = course_get_format($this->course)->get_format_options();
+        return [
+            'threshold' => (int) ($options['reviewthreshold'] ?? 70),
+            'lock' => !empty($options['lockpath']),
+            'goal' => (int) ($options['defaultgoal'] ?? 30),
+            'board' => (int) ($options['leaderboard'] ?? 1) === 1,
+        ];
+    }
+
+    /**
+     * Today's date for the learner as Y-m-d.
+     *
+     * @return string
+     */
+    public function get_today(): string {
+        return $this->day_of(time());
+    }
+
+    /**
+     * Converts a timestamp to a Y-m-d day in the learner's timezone.
+     *
+     * @param int $time Unix timestamp.
+     * @return string
+     */
+    private function day_of(int $time): string {
+        $user = \core_user::get_user($this->userid);
+        $timezone = new \DateTimeZone(\core_date::get_user_timezone($user));
+        return (new \DateTimeImmutable('@' . $time))->setTimezone($timezone)->format('Y-m-d');
+    }
+
+    /**
+     * Completion helper for the course.
+     *
+     * @return completion_info
+     */
+    private function get_completion_info(): completion_info {
+        global $CFG;
+        require_once($CFG->libdir . '/completionlib.php');
+        return new completion_info($this->course);
+    }
+
+    /**
+     * Builds the trail: units with their nodes, plus the next node to play.
+     *
+     * @return array units, next, total and done keys.
+     */
+    public function get_path(): array {
+        global $CFG;
+        require_once($CFG->libdir . '/completionlib.php');
+
+        $result = ['units' => [], 'next' => null, 'total' => 0, 'done' => 0];
+        $completion = $this->get_completion_info();
+        if (!$completion->is_enabled()) {
+            return $result;
+        }
+
+        $modinfo = get_fast_modinfo($this->course, $this->userid);
+        $format = course_get_format($this->course);
+        $options = $this->get_options();
+        $inreview = $this->get_review_records();
+        $sections = $modinfo->get_sections();
+        $icons = [
+            'done' => 'fa-check',
+            'weak' => 'fa-rotate-right',
+            'locked' => 'fa-lock',
+            'current' => 'fa-play',
+            'todo' => 'fa-star',
+        ];
+
+        $previous = null;
+        $index = 0;
+        $number = 0;
+        foreach ($modinfo->get_section_info_all() as $section) {
+            if (!$section->uservisible || $section->is_delegated()) {
+                continue;
+            }
+            $nodes = [];
+            foreach ($sections[$section->section] ?? [] as $cmid) {
+                $cm = $modinfo->get_cm($cmid);
+                if (!$cm->uservisible || !$cm->is_visible_on_course_page() || $cm->completion == COMPLETION_TRACKING_NONE) {
+                    continue;
+                }
+                $data = $completion->get_data($cm, false, $this->userid);
+                $completed = in_array((int) $data->completionstate, [COMPLETION_COMPLETE, COMPLETION_COMPLETE_PASS]);
+                $failed = (int) $data->completionstate === COMPLETION_COMPLETE_FAIL;
+                $locked = $options['lock'] && !engine::unlocks($previous);
+                $state = engine::classify($completed, $failed, isset($inreview[$cm->id]), $locked);
+                $previous = $state;
+
+                if ($state === 'todo' && $result['next'] === null) {
+                    $state = 'current';
+                    $result['next'] = [
+                        'name' => $cm->get_formatted_name(),
+                        'url' => $cm->url ? $cm->url->out(false) : '',
+                    ];
+                }
+                $url = $cm->url ? $cm->url->out(false) : '';
+                $nodes[] = [
+                    'cmid' => (int) $cm->id,
+                    'name' => $cm->get_formatted_name(),
+                    'url' => $url,
+                    'hasurl' => $url !== '' && $state !== 'locked',
+                    'iconurl' => $cm->get_icon_url()->out(false),
+                    'state' => $state,
+                    'statelabel' => get_string('state_' . $state, 'format_pathway'),
+                    'badgeicon' => $icons[$state],
+                    'isflagged' => isset($inreview[$cm->id]),
+                    'canflag' => $state !== 'locked',
+                    'isdone' => $state === 'done',
+                    'isweak' => $state === 'weak',
+                    'islocked' => $state === 'locked',
+                    'iscurrent' => $state === 'current',
+                    'pos' => engine::WIGGLE[$index % count(engine::WIGGLE)],
+                ];
+                $index++;
+            }
+            if (!$nodes) {
+                continue;
+            }
+            $number++;
+            $finished = count(array_filter($nodes, static fn(array $node): bool => $node['isdone'] || $node['isweak']));
+            $result['total'] += count($nodes);
+            $result['done'] += $finished;
+            $result['units'][] = [
+                'number' => $number,
+                'sectionnum' => (int) $section->section,
+                'name' => $format->get_section_name($section),
+                'nodes' => $nodes,
+                'done' => $finished,
+                'total' => count($nodes),
+                'percent' => (int) floor($finished * 100 / count($nodes)),
+                'iscomplete' => $finished === count($nodes),
+            ];
+        }
+        return $result;
+    }
+
+    /**
+     * Total XP, level, streak and daily goal progress.
+     *
+     * @param int|null $goal Daily goal override (from the study plan), null for the course default.
+     * @return array
+     */
+    public function get_summary(?int $goal = null): array {
+        $goal = $goal ?? $this->get_options()['goal'];
+        $byday = $this->get_xp_by_day();
+        $total = array_sum($byday);
+        $today = $this->get_today();
+        $xptoday = $byday[$today] ?? 0;
+        $level = engine::level_for_xp($total);
+        $streak = engine::streak(array_keys($byday), $today);
+
+        return [
+            'xp' => $total,
+            'level' => $level['level'],
+            'levelpercent' => $level['percent'],
+            'xptonext' => $level['xpforlevel'] - $level['xpinlevel'],
+            'streak' => $streak['current'],
+            'beststreak' => $streak['best'],
+            'hasstreak' => $streak['current'] > 0,
+            'donetoday' => $streak['donetoday'],
+            'xptoday' => $xptoday,
+            'goal' => $goal,
+            'goalpct' => min(100, (int) floor($xptoday * 100 / max(1, $goal))),
+            'goalreached' => $xptoday >= $goal,
+        ];
+    }
+
+    /**
+     * XP earned per day in the learner's timezone.
+     *
+     * @return int[] Y-m-d => XP.
+     */
+    private function get_xp_by_day(): array {
+        global $DB;
+        $records = $DB->get_records(
+            'format_pathway_xp',
+            ['courseid' => $this->course->id, 'userid' => $this->userid],
+            '',
+            'id, xp, timecreated'
+        );
+        $days = [];
+        foreach ($records as $record) {
+            $day = $this->day_of((int) $record->timecreated);
+            $days[$day] = ($days[$day] ?? 0) + (int) $record->xp;
+        }
+        return $days;
+    }
+
+    /**
+     * Awards XP; completion XP is granted only once per activity.
+     *
+     * @param int $cmid Course module id.
+     * @param int $xp XP to award.
+     * @param string $reason Either completion or review.
+     * @return int The XP actually awarded.
+     */
+    public function award_xp(int $cmid, int $xp, string $reason): int {
+        global $DB;
+        $key = ['courseid' => $this->course->id, 'userid' => $this->userid, 'cmid' => $cmid, 'reason' => $reason];
+        if ($reason === 'completion' && $DB->record_exists('format_pathway_xp', $key)) {
+            return 0;
+        }
+        $DB->insert_record('format_pathway_xp', (object) ($key + ['xp' => $xp, 'timecreated' => time()]));
+        return $xp;
+    }
+
+    /**
+     * Reacts to a completion change: awards XP, and queues or clears weak spots.
+     *
+     * @param int $cmid Course module id.
+     * @return int XP awarded.
+     */
+    public function handle_completion(int $cmid): int {
+        global $CFG;
+        require_once($CFG->libdir . '/completionlib.php');
+
+        $cm = get_fast_modinfo($this->course, $this->userid)->get_cm($cmid);
+        $data = $this->get_completion_info()->get_data($cm, false, $this->userid);
+        $state = (int) $data->completionstate;
+
+        if ($state === COMPLETION_COMPLETE_FAIL) {
+            $this->add_review($cmid, 'failed');
+            return 0;
+        }
+        if ($state !== COMPLETION_COMPLETE && $state !== COMPLETION_COMPLETE_PASS) {
+            return 0;
+        }
+
+        $percent = $this->get_grade_percentages()[$cm->modname . '_' . $cm->instance] ?? null;
+        $awarded = $this->award_xp($cmid, engine::xp_for_completion($percent), 'completion');
+        if ($percent !== null && $percent < $this->get_options()['threshold']) {
+            $this->add_review($cmid, 'lowgrade');
+        } else {
+            $this->remove_review($cmid, ['failed', 'lowgrade']);
+        }
+        $this->check_achievements();
+        return $awarded;
+    }
+
+    /**
+     * The learner's grade percentage per activity.
+     *
+     * @return float[] modname_instance => percentage.
+     */
+    private function get_grade_percentages(): array {
+        global $DB;
+        $sql = "SELECT gi.id, gi.itemmodule, gi.iteminstance, gi.grademin, gi.grademax, gg.finalgrade
+                  FROM {grade_items} gi
+                  JOIN {grade_grades} gg ON gg.itemid = gi.id AND gg.userid = :userid
+                 WHERE gi.courseid = :courseid AND gi.itemtype = 'mod' AND gi.itemnumber = 0
+                       AND gg.finalgrade IS NOT NULL AND gi.grademax > gi.grademin";
+        $grades = [];
+        foreach ($DB->get_records_sql($sql, ['userid' => $this->userid, 'courseid' => $this->course->id]) as $item) {
+            $grades[$item->itemmodule . '_' . $item->iteminstance] =
+                ($item->finalgrade - $item->grademin) * 100 / ($item->grademax - $item->grademin);
+        }
+        return $grades;
+    }
+
+    /**
+     * Queues an activity as a weak spot (no-op when already queued).
+     *
+     * @param int $cmid Course module id.
+     * @param string $reason Why it was queued.
+     */
+    public function add_review(int $cmid, string $reason = 'manual'): void {
+        global $DB;
+        if ($DB->record_exists('format_pathway_review', ['userid' => $this->userid, 'cmid' => $cmid])) {
+            return;
+        }
+        $now = time();
+        $DB->insert_record('format_pathway_review', (object) [
+            'courseid' => $this->course->id,
+            'userid' => $this->userid,
+            'cmid' => $cmid,
+            'box' => 1,
+            'nextreview' => $now,
+            'reason' => $reason,
+            'timecreated' => $now,
+            'timemodified' => $now,
+        ]);
+    }
+
+    /**
+     * Removes an activity from the weak spot queue.
+     *
+     * @param int $cmid Course module id.
+     * @param string[] $reasons Only remove entries queued for these reasons; empty removes any entry.
+     */
+    public function remove_review(int $cmid, array $reasons = []): void {
+        global $DB;
+        $key = ['userid' => $this->userid, 'cmid' => $cmid];
+        if (!$reasons) {
+            $DB->delete_records('format_pathway_review', $key);
+            return;
+        }
+        [$insql, $inparams] = $DB->get_in_or_equal($reasons, SQL_PARAMS_NAMED);
+        $select = "userid = :userid AND cmid = :cmid AND reason $insql";
+        $DB->delete_records_select('format_pathway_review', $select, $key + $inparams);
+    }
+
+    /**
+     * Review queue records keyed by course module id.
+     *
+     * @return stdClass[]
+     */
+    private function get_review_records(): array {
+        global $DB;
+        return $DB->get_records(
+            'format_pathway_review',
+            ['courseid' => $this->course->id, 'userid' => $this->userid],
+            'nextreview ASC, id ASC',
+            'cmid, id, box, nextreview, reason'
+        );
+    }
+
+    /**
+     * Weak spots ready for display, due ones first.
+     *
+     * @return array[]
+     */
+    public function get_review_items(): array {
+        $modinfo = get_fast_modinfo($this->course, $this->userid);
+        $cms = $modinfo->get_cms();
+        $now = time();
+        $items = [];
+        foreach ($this->get_review_records() as $record) {
+            if (!isset($cms[$record->cmid]) || !$cms[$record->cmid]->uservisible) {
+                continue;
+            }
+            $cm = $cms[$record->cmid];
+            $box = (int) $record->box;
+            $dots = [];
+            for ($i = 1; $i <= engine::MAX_BOX; $i++) {
+                $dots[] = ['on' => $i <= $box];
+            }
+            $url = $cm->url ? $cm->url->out(false) : '';
+            $items[] = [
+                'cmid' => (int) $cm->id,
+                'name' => $cm->get_formatted_name(),
+                'url' => $url,
+                'hasurl' => $url !== '',
+                'iconurl' => $cm->get_icon_url()->out(false),
+                'box' => $box,
+                'dots' => $dots,
+                'isdue' => (int) $record->nextreview <= $now,
+                'nextreviewdate' => userdate((int) $record->nextreview, get_string('strftimedatefullshort', 'langconfig')),
+            ];
+        }
+        return $items;
+    }
+
+    /**
+     * Records the outcome of a spaced review and reschedules the item.
+     *
+     * @param int $cmid Course module id.
+     * @param bool $remembered Whether the learner remembered the material.
+     * @return array box, nextreview, xp and mastered keys.
+     */
+    public function record_review_result(int $cmid, bool $remembered): array {
+        global $DB;
+        $record = $DB->get_record('format_pathway_review', ['userid' => $this->userid, 'cmid' => $cmid]);
+        if (!$record) {
+            throw new \moodle_exception('noreviewitem', 'format_pathway');
+        }
+        $now = time();
+        $xp = $remembered ? $this->award_xp($cmid, engine::XP_REVIEW, 'review') : 0;
+
+        if ($remembered && (int) $record->box >= engine::MAX_BOX) {
+            $DB->delete_records('format_pathway_review', ['id' => $record->id]);
+            $this->award_xp($cmid, 0, 'mastered');
+            $this->check_achievements();
+            return ['box' => engine::MAX_BOX, 'nextreview' => 0, 'xp' => $xp, 'mastered' => true];
+        }
+
+        $record->box = engine::next_box((int) $record->box, $remembered);
+        $record->nextreview = $now + engine::interval_days($record->box) * DAYSECS;
+        $record->timemodified = $now;
+        $DB->update_record('format_pathway_review', $record);
+        $this->check_achievements();
+        return ['box' => (int) $record->box, 'nextreview' => (int) $record->nextreview, 'xp' => $xp, 'mastered' => false];
+    }
+
+    /**
+     * Saves or clears the study plan.
+     *
+     * @param int $targetdate Target timestamp, 0 or less removes the plan.
+     * @param int $dailygoal Daily XP goal.
+     */
+    public function save_plan(int $targetdate, int $dailygoal): void {
+        global $DB;
+        $key = ['courseid' => $this->course->id, 'userid' => $this->userid];
+        if ($targetdate <= 0) {
+            $DB->delete_records('format_pathway_plan', $key);
+            return;
+        }
+        $now = time();
+        $dailygoal = max(5, min(1000, $dailygoal));
+        $existing = $DB->get_record('format_pathway_plan', $key);
+        if ($existing) {
+            $existing->targetdate = $targetdate;
+            $existing->dailygoal = $dailygoal;
+            $existing->timemodified = $now;
+            $DB->update_record('format_pathway_plan', $existing);
+            return;
+        }
+        $DB->insert_record('format_pathway_plan', (object) ($key + [
+            'targetdate' => $targetdate,
+            'dailygoal' => $dailygoal,
+            'timecreated' => $now,
+            'timemodified' => $now,
+        ]));
+    }
+
+    /**
+     * The study plan ready for display.
+     *
+     * @param array $path Result of get_path().
+     * @param array $reviewitems Result of get_review_items().
+     * @return array|null Null when there is no plan.
+     */
+    public function get_plan_view(array $path, array $reviewitems): ?array {
+        global $DB;
+        $plan = $DB->get_record('format_pathway_plan', ['courseid' => $this->course->id, 'userid' => $this->userid]);
+        if (!$plan) {
+            return null;
+        }
+        $utc = new \DateTimeZone('UTC');
+        $target = $this->day_of((int) $plan->targetdate);
+        $diff = (int) (new \DateTimeImmutable($this->get_today(), $utc))
+            ->diff(new \DateTimeImmutable($target, $utc))->format('%r%a');
+        $view = [
+            'targetvalue' => $target,
+            'targetdate' => userdate((int) $plan->targetdate, get_string('strftimedaydate', 'langconfig')),
+            'dailygoal' => (int) $plan->dailygoal,
+            'daysleft' => $diff + 1,
+            'overdue' => $diff < 0,
+            'hasdays' => false,
+            'days' => [],
+            'today' => null,
+        ];
+        if ($view['overdue']) {
+            return $view;
+        }
+
+        $lessons = 0;
+        foreach ($path['units'] as $unit) {
+            foreach ($unit['nodes'] as $node) {
+                $lessons += ($node['isdone'] || $node['isweak']) ? 0 : 1;
+            }
+        }
+        $days = engine::build_plan($lessons, count($reviewitems), $view['daysleft']);
+        $now = time();
+        foreach (array_slice($days, 0, 7, true) as $offset => $day) {
+            $view['days'][] = $day + [
+                'label' => userdate($now + $offset * DAYSECS, get_string('strftimedayshort', 'langconfig')),
+                'istoday' => $offset === 0,
+                'hastasks' => $day['lessons'] + $day['reviews'] > 0,
+            ];
+        }
+        $view['hasdays'] = true;
+        $view['today'] = $days[0] + ['hastasks' => $days[0]['lessons'] + $days[0]['reviews'] > 0];
+        $view['moredays'] = max(0, count($days) - 7);
+        return $view;
+    }
+
+    /**
+     * Adds or removes a manual weak spot flag.
+     *
+     * @param int $cmid Course module id.
+     * @param bool $flag True to add the activity to the weak spots, false to remove it.
+     */
+    public function set_review_flag(int $cmid, bool $flag): void {
+        if ($flag) {
+            $this->add_review($cmid, 'manual');
+        } else {
+            $this->remove_review($cmid);
+        }
+    }
+
+    /**
+     * Numbers that drive the badge rules.
+     *
+     * @param array $path Result of get_path().
+     * @return array
+     */
+    public function get_stats(array $path): array {
+        global $DB;
+        $byday = $this->get_xp_by_day();
+        $level = engine::level_for_xp((int) array_sum($byday));
+        $streak = engine::streak(array_keys($byday), $this->get_today());
+        $key = ['courseid' => $this->course->id, 'userid' => $this->userid];
+        return [
+            'lessonsdone' => $path['done'],
+            'totalnodes' => $path['total'],
+            'level' => $level['level'],
+            'beststreak' => $streak['best'],
+            'unitscomplete' => count(array_filter($path['units'], static fn(array $unit): bool => $unit['iscomplete'])),
+            'perfect' => $DB->count_records_select(
+                'format_pathway_xp',
+                'courseid = :courseid AND userid = :userid AND reason = :reason AND xp >= :xp',
+                $key + ['reason' => 'completion', 'xp' => engine::XP_PERFECT]
+            ),
+            'mastered' => $DB->count_records('format_pathway_xp', $key + ['reason' => 'mastered']),
+        ];
+    }
+
+    /**
+     * Awards any badges the learner has newly qualified for.
+     *
+     * @param array|null $path Result of get_path(), computed when omitted.
+     * @return string[] Keys of the newly earned badges.
+     */
+    public function check_achievements(?array $path = null): array {
+        global $DB;
+        $path = $path ?? $this->get_path();
+        $earned = engine::earned_badges($this->get_stats($path));
+        $have = $DB->get_fieldset_select(
+            'format_pathway_badge',
+            'badgekey',
+            'courseid = :courseid AND userid = :userid',
+            ['courseid' => $this->course->id, 'userid' => $this->userid]
+        );
+        $new = array_values(array_diff($earned, $have));
+        foreach ($new as $badgekey) {
+            $DB->insert_record('format_pathway_badge', (object) [
+                'courseid' => $this->course->id,
+                'userid' => $this->userid,
+                'badgekey' => $badgekey,
+                'timecreated' => time(),
+            ]);
+        }
+        if ($new) {
+            (new badgebridge($this->course))->issue($this->userid, $new);
+        }
+        return $new;
+    }
+
+    /**
+     * Every badge with its earned state, ready for display.
+     *
+     * @return array items, earned and total keys.
+     */
+    public function get_badges(): array {
+        global $DB;
+        $earnedat = $DB->get_records_menu(
+            'format_pathway_badge',
+            ['courseid' => $this->course->id, 'userid' => $this->userid],
+            '',
+            'badgekey, timecreated'
+        );
+        $now = time();
+        $items = [];
+        foreach (engine::BADGES as $key) {
+            $earned = isset($earnedat[$key]);
+            $items[] = [
+                'key' => $key,
+                'name' => get_string('badge_' . $key, 'format_pathway'),
+                'description' => get_string('badgehint_' . $key, 'format_pathway'),
+                'icon' => engine::BADGE_ICONS[$key],
+                'earned' => $earned,
+                'earneddate' => $earned ? userdate((int) $earnedat[$key], get_string('strftimedatefullshort', 'langconfig')) : '',
+                'isnew' => $earned && ($now - (int) $earnedat[$key]) < DAYSECS,
+            ];
+        }
+        return ['items' => $items, 'earned' => count($earnedat), 'total' => count(engine::BADGES)];
+    }
+
+    /**
+     * Joins, updates or leaves the leaderboard.
+     *
+     * @param bool $joined Whether the learner takes part.
+     * @param string $nickname Optional nickname shown instead of the real name.
+     */
+    public function set_board(bool $joined, string $nickname = ''): void {
+        global $DB;
+        $key = ['courseid' => $this->course->id, 'userid' => $this->userid];
+        if (!$joined) {
+            $DB->delete_records('format_pathway_board', $key);
+            return;
+        }
+        if (!$this->get_options()['board']) {
+            throw new \moodle_exception('boarddisabled', 'format_pathway');
+        }
+        $nickname = \core_text::substr(trim(clean_param($nickname, PARAM_TEXT)), 0, 40);
+        $existing = $DB->get_record('format_pathway_board', $key);
+        if ($existing) {
+            $existing->nickname = $nickname;
+            $DB->update_record('format_pathway_board', $existing);
+            return;
+        }
+        $DB->insert_record('format_pathway_board', (object) ($key + ['nickname' => $nickname, 'timecreated' => time()]));
+    }
+
+    /**
+     * The opt-in leaderboard. Only learners who joined can see it, and only joined learners appear.
+     *
+     * @return array enabled, joined, nickname, weekly and alltime keys.
+     */
+    public function get_leaderboard(): array {
+        global $DB;
+        $member = $DB->get_record('format_pathway_board', ['courseid' => $this->course->id, 'userid' => $this->userid]);
+        $result = [
+            'enabled' => $this->get_options()['board'],
+            'joined' => (bool) $member,
+            'nickname' => $member ? $member->nickname : '',
+            'weekly' => [],
+            'alltime' => [],
+        ];
+        if ($result['enabled'] && $member) {
+            $result['weekly'] = $this->get_board_rows(time() - WEEKSECS);
+            $result['alltime'] = $this->get_board_rows(0);
+        }
+        return $result;
+    }
+
+    /**
+     * Ranked leaderboard rows for XP earned since a time: the top ten plus the current learner.
+     *
+     * @param int $since Only count XP earned at or after this timestamp.
+     * @return array[]
+     */
+    private function get_board_rows(int $since): array {
+        global $DB;
+        $sql = "SELECT b.userid, b.nickname, COALESCE(SUM(x.xp), 0) AS totalxp
+                  FROM {format_pathway_board} b
+                  JOIN {user} u ON u.id = b.userid AND u.deleted = 0
+             LEFT JOIN {format_pathway_xp} x
+                       ON x.courseid = b.courseid AND x.userid = b.userid AND x.timecreated >= :since
+                 WHERE b.courseid = :courseid
+              GROUP BY b.userid, b.nickname
+              ORDER BY totalxp DESC, b.userid ASC";
+        $records = $DB->get_records_sql($sql, ['since' => $since, 'courseid' => $this->course->id]);
+        if (!$records) {
+            return [];
+        }
+        $xpbyuser = [];
+        foreach ($records as $record) {
+            $xpbyuser[(int) $record->userid] = (int) $record->totalxp;
+        }
+        $ranks = engine::rank_rows($xpbyuser);
+        $fields = array_diff(\core_user\fields::for_name()->get_required_fields(), ['id']);
+        $users = $DB->get_records_list('user', 'id', array_keys($xpbyuser), '', 'id, ' . implode(', ', $fields));
+
+        $rows = [];
+        foreach ($xpbyuser as $userid => $xp) {
+            $nickname = $records[$userid]->nickname;
+            $rows[] = [
+                'rank' => $ranks[$userid],
+                'name' => $nickname !== '' ? $nickname : fullname($users[$userid]),
+                'xp' => $xp,
+                'isme' => $userid === $this->userid,
+            ];
+        }
+        $top = array_slice($rows, 0, 10);
+        if (!in_array(true, array_column($top, 'isme'), true)) {
+            $top = array_merge($top, array_filter($rows, static fn(array $row): bool => $row['isme']));
+        }
+        return $top;
+    }
+}

@@ -1,0 +1,172 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template format_pathway/dashboard
+
+    The class-wide teacher dashboard.
+
+    Example context (json):
+    {
+        "groupselect": "",
+        "summary": {"learners": 24, "withweak": 9, "due": 17, "inactive": 4, "xpweek": 1840},
+        "hashotspots": true,
+        "hotspots": [
+            {
+                "cmid": 5, "name": "Quiz one", "url": "https://example.com/mod/quiz/view.php?id=5", "learners": 8,
+                "share": 33, "failed": 5, "lowgrade": 2, "manual": 1, "due": 6, "avgbox": 1.8
+            }
+        ],
+        "haslearners": true,
+        "learners": [
+            {
+                "userid": 3, "name": "Sam Learner", "xp": 135, "lastactive": "5/12/26", "weak": 2, "due": 2,
+                "hasdue": true, "isneverstarted": false, "isinactive": false
+            }
+        ],
+        "haschallenges": true,
+        "challenges": [
+            {
+                "id": 1, "name": "Sprint week", "start": "5/12/26, 09:00", "end": "12/12/26, 09:00", "goalxp": 500,
+                "totalxp": 240, "goalpct": 48, "status": "Active", "isactive": true,
+                "deleteurl": "https://example.com/course/format/pathway/dashboard.php?action=deletechallenge"
+            }
+        ],
+        "canmanage": true
+    }
+}}
+<div class="format-pathway pathway-dashboard">
+    {{#groupselect}}<div class="mb-3">{{{groupselect}}}</div>{{/groupselect}}
+
+    {{#summary}}
+    <section class="pathway-hero" aria-label="{{#str}} dashboard, format_pathway {{/str}}">
+        <div class="pathway-stat"><div class="pathway-stat-body"><strong>{{learners}}</strong><small class="text-body-secondary">{{#str}} dashlearners, format_pathway {{/str}}</small></div></div>
+        <div class="pathway-stat"><div class="pathway-stat-body"><strong>{{withweak}}</strong><small class="text-body-secondary">{{#str}} dashwithweak, format_pathway {{/str}}</small></div></div>
+        <div class="pathway-stat"><div class="pathway-stat-body"><strong>{{due}}</strong><small class="text-body-secondary">{{#str}} dashdue, format_pathway {{/str}}</small></div></div>
+        <div class="pathway-stat"><div class="pathway-stat-body"><strong>{{inactive}}</strong><small class="text-body-secondary">{{#str}} dashinactive, format_pathway {{/str}}</small></div></div>
+        <div class="pathway-stat"><div class="pathway-stat-body"><strong>{{xpweek}}</strong><small class="text-body-secondary">{{#str}} dashxpweek, format_pathway {{/str}}</small></div></div>
+    </section>
+    {{/summary}}
+
+    <section class="pathway-card" aria-labelledby="pathway-hotspots-title">
+        <h3 id="pathway-hotspots-title">{{#str}} hotspots, format_pathway {{/str}}</h3>
+        <p class="text-body-secondary">{{#str}} hotspotsintro, format_pathway {{/str}}</p>
+        {{^hashotspots}}<p class="alert alert-success" role="status">{{#str}} hotspotsnone, format_pathway {{/str}}</p>{{/hashotspots}}
+        {{#hashotspots}}
+        <div class="table-responsive">
+            <table class="table table-hover align-middle">
+                <thead>
+                    <tr>
+                        <th scope="col">{{#str}} colactivity, format_pathway {{/str}}</th>
+                        <th scope="col">{{#str}} collearners, format_pathway {{/str}}</th>
+                        <th scope="col">{{#str}} colfailed, format_pathway {{/str}}</th>
+                        <th scope="col">{{#str}} collowgrade, format_pathway {{/str}}</th>
+                        <th scope="col">{{#str}} colmanual, format_pathway {{/str}}</th>
+                        <th scope="col">{{#str}} coldue, format_pathway {{/str}}</th>
+                        <th scope="col">{{#str}} colstrength, format_pathway {{/str}}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {{#hotspots}}
+                    <tr>
+                        <th scope="row">{{#url}}<a href="{{url}}">{{{name}}}</a>{{/url}}{{^url}}{{{name}}}{{/url}}</th>
+                        <td>
+                            {{#str}} sharevalue, format_pathway, { "count": {{learners}}, "share": {{share}} } {{/str}}
+                            <div class="progress" style="height: 0.4rem">
+                                <div class="progress-bar" role="progressbar" style="width: {{share}}%" aria-valuenow="{{share}}" aria-valuemin="0" aria-valuemax="100"></div>
+                            </div>
+                        </td>
+                        <td>{{failed}}</td>
+                        <td>{{lowgrade}}</td>
+                        <td>{{manual}}</td>
+                        <td>{{due}}</td>
+                        <td>{{avgbox}}</td>
+                    </tr>
+                    {{/hotspots}}
+                </tbody>
+            </table>
+        </div>
+        {{/hashotspots}}
+    </section>
+
+    <section class="pathway-card" aria-labelledby="pathway-learners-title">
+        <h3 id="pathway-learners-title">{{#str}} learnersattn, format_pathway {{/str}}</h3>
+        {{#haslearners}}
+        <div class="table-responsive">
+            <table class="table table-hover align-middle">
+                <thead>
+                    <tr>
+                        <th scope="col">{{#str}} colname, format_pathway {{/str}}</th>
+                        <th scope="col">{{#str}} colxp, format_pathway {{/str}}</th>
+                        <th scope="col">{{#str}} collastactive, format_pathway {{/str}}</th>
+                        <th scope="col">{{#str}} colweak, format_pathway {{/str}}</th>
+                        <th scope="col">{{#str}} colstatus, format_pathway {{/str}}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {{#learners}}
+                    <tr>
+                        <th scope="row">{{name}}</th>
+                        <td>{{xp}}</td>
+                        <td>{{lastactive}}</td>
+                        <td>{{weak}}</td>
+                        <td>
+                            {{#isneverstarted}}<span class="badge text-bg-secondary">{{#str}} statusneverstarted, format_pathway {{/str}}</span>{{/isneverstarted}}
+                            {{#isinactive}}<span class="badge text-bg-warning">{{#str}} statusinactive, format_pathway {{/str}}</span>{{/isinactive}}
+                            {{#hasdue}}<span class="badge text-bg-danger">{{#str}} statusdue, format_pathway, {{due}} {{/str}}</span>{{/hasdue}}
+                        </td>
+                    </tr>
+                    {{/learners}}
+                </tbody>
+            </table>
+        </div>
+        {{/haslearners}}
+    </section>
+
+    <section class="pathway-card" aria-labelledby="pathway-challenges-title">
+        <h3 id="pathway-challenges-title">{{#str}} challenges, format_pathway {{/str}}</h3>
+        <p class="text-body-secondary">{{#str}} challengeintro, format_pathway {{/str}}</p>
+        {{^haschallenges}}<p>{{#str}} nochallenges, format_pathway {{/str}}</p>{{/haschallenges}}
+        {{#haschallenges}}
+        <div class="table-responsive">
+            <table class="table align-middle">
+                <thead>
+                    <tr>
+                        <th scope="col">{{#str}} challengename, format_pathway {{/str}}</th>
+                        <th scope="col">{{#str}} challengestart, format_pathway {{/str}}</th>
+                        <th scope="col">{{#str}} challengeend, format_pathway {{/str}}</th>
+                        <th scope="col">{{#str}} challengeprogresscol, format_pathway {{/str}}</th>
+                        <th scope="col">{{#str}} colstatus, format_pathway {{/str}}</th>
+                        {{#canmanage}}<th scope="col"><span class="visually-hidden">{{#str}} challengedelete, format_pathway {{/str}}</span></th>{{/canmanage}}
+                    </tr>
+                </thead>
+                <tbody>
+                    {{#challenges}}
+                    <tr>
+                        <th scope="row">{{{name}}}</th>
+                        <td>{{start}}</td>
+                        <td>{{end}}</td>
+                        <td>{{#str}} challengeprogress, format_pathway, { "xp": {{totalxp}}, "goal": {{goalxp}} } {{/str}}</td>
+                        <td><span class="badge {{#isactive}}text-bg-success{{/isactive}}{{^isactive}}text-bg-secondary{{/isactive}}">{{status}}</span></td>
+                        {{#canmanage}}<td><a class="btn btn-sm btn-outline-danger" href="{{deleteurl}}">{{#str}} challengedelete, format_pathway {{/str}}</a></td>{{/canmanage}}
+                    </tr>
+                    {{/challenges}}
+                </tbody>
+            </table>
+        </div>
+        {{/haschallenges}}
+    </section>
+</div>

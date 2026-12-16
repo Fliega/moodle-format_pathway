@@ -1,0 +1,99 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template format_pathway/mobile_course_overview
+
+    The Pathway tab in the Moodle App (Ionic markup).
+
+    Example context (json):
+    {
+        "courseid": 2,
+        "ispathway": true,
+        "summary": {"xp": 135, "level": 2, "xptonext": 115, "streak": 3, "xptoday": 20, "goal": 30},
+        "hasnext": true,
+        "next": {"name": "Quiz one", "url": "https://example.com/mod/quiz/view.php?id=6"},
+        "hasreviews": true,
+        "reviews": [{"cmid": 5, "name": "Welcome page", "url": "https://example.com/mod/page/view.php?id=5"}],
+        "badgesearned": 1,
+        "badgestotal": 8,
+        "hasearnedbadges": true,
+        "earnedbadges": [{"name": "First step", "earneddate": "5/12/26"}],
+        "haschallenge": true,
+        "challenge": {"name": "Sprint week", "goalxp": 500, "totalxp": 240, "goalpct": 48}
+    }
+}}
+{{#ispathway}}
+<ion-list>
+    {{#summary}}
+    <ion-item>
+        <ion-label>
+            <h2>{{#str}} level, format_pathway, {{level}} {{/str}}</h2>
+            <p>{{#str}} xptonext, format_pathway, {{xptonext}} {{/str}}</p>
+            <p>{{#str}} streakdays, format_pathway, {{streak}} {{/str}}</p>
+            <p>{{#str}} goalprogress, format_pathway, { "xp": {{xptoday}}, "goal": {{goal}} } {{/str}}</p>
+        </ion-label>
+    </ion-item>
+    {{/summary}}
+
+    {{#hasnext}}
+    <ion-item core-link capture="true" href="{{next.url}}" detail="true">
+        <ion-label>
+            <h3>{{#str}} continuebutton, format_pathway {{/str}}</h3>
+            <p>{{{next.name}}}</p>
+        </ion-label>
+    </ion-item>
+    {{/hasnext}}
+
+    {{#hasreviews}}
+    <ion-item-divider><ion-label>{{#str}} mobiledue, format_pathway {{/str}}</ion-label></ion-item-divider>
+    {{#reviews}}
+    <ion-item>
+        <ion-label><h3>{{{name}}}</h3></ion-label>
+        <ion-button slot="end" size="small" color="success" core-site-plugins-call-ws name="format_pathway_submit_review" [params]="{courseid: {{courseid}}, cmid: {{cmid}}, remembered: true}" [preSets]="{getFromCache: false}" refreshOnSuccess="true">{{#str}} gotit, format_pathway {{/str}}</ion-button>
+        <ion-button slot="end" size="small" color="warning" core-site-plugins-call-ws name="format_pathway_submit_review" [params]="{courseid: {{courseid}}, cmid: {{cmid}}, remembered: false}" [preSets]="{getFromCache: false}" refreshOnSuccess="true">{{#str}} stillshaky, format_pathway {{/str}}</ion-button>
+    </ion-item>
+    {{/reviews}}
+    {{/hasreviews}}
+
+    {{#haschallenge}}
+    {{#challenge}}
+    <ion-item-divider><ion-label>{{#str}} challenge, format_pathway {{/str}}</ion-label></ion-item-divider>
+    <ion-item>
+        <ion-label>
+            <h3>{{{name}}}</h3>
+            <p>{{#str}} challengeprogress, format_pathway, { "xp": {{totalxp}}, "goal": {{goalxp}} } {{/str}}</p>
+        </ion-label>
+    </ion-item>
+    {{/challenge}}
+    {{/haschallenge}}
+
+    <ion-item-divider>
+        <ion-label>{{#str}} badges, format_pathway {{/str}} ({{#str}} badgesearned, format_pathway, { "earned": {{badgesearned}}, "total": {{badgestotal}} } {{/str}})</ion-label>
+    </ion-item-divider>
+    {{#earnedbadges}}
+    <ion-item>
+        <ion-label>
+            <h3>{{name}}</h3>
+            <p>{{#str}} earnedon, format_pathway, {{earneddate}} {{/str}}</p>
+        </ion-label>
+    </ion-item>
+    {{/earnedbadges}}
+</ion-list>
+{{/ispathway}}
+{{^ispathway}}
+<ion-item><ion-label class="ion-text-wrap">{{#str}} notpathway, format_pathway {{/str}}</ion-label></ion-item>
+{{/ispathway}}

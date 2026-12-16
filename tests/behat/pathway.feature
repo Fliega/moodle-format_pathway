@@ -1,0 +1,102 @@
+@format @format_pathway
+Feature: The pathway map shows progress, rewards and weak spots
+  In order to stay motivated and revisit what I find hard
+  As a learner
+  I need a trail with XP, badges, a leaderboard and weak spot reviews
+
+  Background:
+    Given the following "users" exist:
+      | username | firstname | lastname | email                |
+      | student1 | Sam       | Learner  | student1@example.com |
+      | teacher1 | Tina      | Teacher  | teacher1@example.com |
+    And the following "courses" exist:
+      | fullname | shortname | format  | enablecompletion |
+      | Course 1 | C1        | pathway | 1                |
+    And the following "course enrolments" exist:
+      | user     | course | role           |
+      | student1 | C1     | student        |
+      | teacher1 | C1     | editingteacher |
+    And the following "activities" exist:
+      | activity | name     | intro | course | idnumber | completion |
+      | page     | Page one | Intro | C1     | page1    | 1          |
+      | page     | Page two | Intro | C1     | page2    | 1          |
+
+  Scenario: A new learner sees an empty trail
+    When I am on the "C1" "course" page logged in as "student1"
+    Then I should see "Level 1"
+    And I should see "0 day streak"
+    And I should see "0 of 30 XP today"
+    And I should see "Page one"
+    And I should see "Page two"
+    And I should see "Continue learning"
+    And I should not see "Earned"
+
+  @javascript
+  Scenario: Completing an activity earns XP, a streak and a badge
+    Given I am on the "Page one" "page activity" page logged in as "student1"
+    When I press "Mark as done"
+    And I am on the "C1" "course" page
+    Then I should see "10 of 30 XP today"
+    And I should see "1 day streak"
+    And I should see "1 of 2 complete"
+    And I should see "Earned"
+
+  @javascript
+  Scenario: A learner marks an activity for review and practises it
+    Given I am on the "C1" "course" page logged in as "student1"
+    And I should not see "Weak spots"
+    When I press "Mark for review"
+    Then I should see "Added to your weak spots"
+    And I should see "Weak spots"
+    And I should see "Got it"
+    When I press "Got it"
+    Then I should see "Review saved"
+    And I should see "Next review:"
+
+  @javascript
+  Scenario: A learner joins the leaderboard with a nickname
+    Given I am on the "C1" "course" page logged in as "student1"
+    And I click on "Leaderboard" "text"
+    And I should not see "Last 7 days"
+    When I set the field "Nickname (optional)" to "Pathfinder"
+    And I press "Join leaderboard"
+    Then I should see "Leaderboard updated"
+    And I should see "Last 7 days"
+    And I should see "Pathfinder"
+
+  @javascript
+  Scenario: Teachers can switch the leaderboard off
+    Given I am on the "C1" "course editing" page logged in as "teacher1"
+    And I expand all fieldsets
+    When I set the field "Leaderboard" to "No"
+    And I press "Save and display"
+    And I log out
+    And I am on the "C1" "course" page logged in as "student1"
+    Then I should see "Page one"
+    And I should not see "Leaderboard"
+
+  @javascript
+  Scenario: Teachers see class-wide weak spots
+    Given I am on the "C1" "course" page logged in as "student1"
+    And I press "Mark for review"
+    And I should see "Added to your weak spots"
+    And I log out
+    When I am on the "C1" "course" page logged in as "teacher1"
+    And I follow "Teacher dashboard"
+    Then I should see "Weak spots by activity"
+    And I should see "Page one"
+    And I should see "Sam Learner"
+
+  @javascript
+  Scenario: A team challenge appears on the learner trail
+    Given I am on the "C1" "course" page logged in as "teacher1"
+    And I follow "Teacher dashboard"
+    When I set the field "Challenge name" to "Sprint week"
+    And I set the field "Class XP goal" to "300"
+    And I press "Create challenge"
+    Then I should see "Challenge created"
+    And I should see "Sprint week"
+    And I log out
+    And I am on the "C1" "course" page logged in as "student1"
+    And I should see "Team challenge"
+    And I should see "0 of 300 XP as a class"
