@@ -1,6 +1,6 @@
 <div align="center">
 
-# 🗺️ Pathway map
+# Moodle course format: Pathway map
 
 ### Turn any Moodle course into a learning trail people actually want to follow.
 
