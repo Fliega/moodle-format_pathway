@@ -58,6 +58,8 @@ The teacher dashboard:
 - **Study plan.** Pick a target date and a daily goal, and Pathway spreads the remaining work over the days left.
 - **Leaderboard, if you want it.** Weekly and all time. Learners have to opt in, and they can use a nickname.
 - **Team challenges.** The class works towards one XP goal. If the course uses groups, each group is a team.
+- **Review reminders.** One message a morning when weak spots are due, listing them by course. Learners choose email,
+  notification or both in their Moodle notification preferences.
 - **Moodle App.** A Pathway tab in the app with level, streak, daily goal, next step, reviews and badges.
 
 A few things are deliberate. The leaderboard is opt-in. Learners only see class and group totals, never another learner's
@@ -85,7 +87,7 @@ Moodle issues the badge, so it shows up in their badge list and backpack. A badg
 3. In a course, set the course format to "Pathway map".
 4. Turn on activity completion and add a completion condition to each activity. Only tracked activities appear on the trail.
 5. Optionally adjust the course format options: weak spot threshold (70% by default), path locking, default daily goal,
-   and whether the leaderboard is available.
+   whether the leaderboard is available, and whether review reminders are sent.
 
 For Moodle badges, enable course badges (Site administration > Badges > Badges settings), create a course badge with
 manual criteria, then link it on the teacher dashboard.
@@ -103,7 +105,7 @@ manual criteria, then link it on the teacher dashboard.
 ## Privacy, backup and course deletion
 
 - The privacy provider covers export and deletion of everything stored per learner: XP, weak spots, study plans,
-  achievements and leaderboard membership.
+  achievements and leaderboard membership, plus the time of the last review reminder.
 - Course backups always include challenges and badge links. Learner progress is included when the backup includes user
   data, and it is restored against the new copies of the activities. Course copy works the same way.
 - Deleting a course removes all of its Pathway data, even if the course was switched to another format first.
@@ -117,7 +119,6 @@ Use at your own risk.
 
 ## Ideas for later
 
-- A daily or weekly digest of reviews due
 - XP multipliers for challenges
 - The trail inside the Moodle App, not just the overview tab
 

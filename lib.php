@@ -142,6 +142,7 @@ class format_pathway extends core_courseformat\base {
             'lockpath' => ['default' => 0, 'type' => PARAM_INT],
             'defaultgoal' => ['default' => 30, 'type' => PARAM_INT],
             'leaderboard' => ['default' => 1, 'type' => PARAM_INT],
+            'reviewdigest' => ['default' => 1, 'type' => PARAM_INT],
         ];
         if ($foreground) {
             $thresholds = [];
@@ -176,6 +177,13 @@ class format_pathway extends core_courseformat\base {
             $options['leaderboard'] += [
                 'label' => new lang_string('leaderboard', 'format_pathway'),
                 'help' => 'leaderboard',
+                'help_component' => 'format_pathway',
+                'element_type' => 'select',
+                'element_attributes' => [[0 => get_string('no'), 1 => get_string('yes')]],
+            ];
+            $options['reviewdigest'] += [
+                'label' => new lang_string('reviewdigest', 'format_pathway'),
+                'help' => 'reviewdigest',
                 'help_component' => 'format_pathway',
                 'element_type' => 'select',
                 'element_attributes' => [[0 => get_string('no'), 1 => get_string('yes')]],

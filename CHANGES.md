@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.5.0
+
+- Review reminders: a daily scheduled task sends each learner one message listing the weak spots that are due, grouped
+  by course. Delivered through Moodle messaging (email and notification by default), at most once a day.
+- New course format option "Review reminders" to switch them off for a course.
+- Privacy provider exports the time of the last reminder.
+
 ## 0.4.0
 
 - Teacher dashboard: download the learner table and the weak spots by activity table as CSV, Excel, ODS or any other

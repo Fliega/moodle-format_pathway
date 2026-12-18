@@ -29,6 +29,10 @@ a review queue for weak spots and a study plan.
 - **Weak spots.** Failed activities, and activities completed below the course threshold, enter a Leitner queue
   (1, 3, 7, 14, 30 days). "Got it" moves an item up a box and earns XP, "Still shaky" resets it, and after the last box
   it graduates.
+- **Review reminders.** A scheduled task ("Send review reminders", daily at 07:00 server time) sends each learner
+  one message listing the weak spots due, grouped by course. Several courses go into one message, and nobody gets more
+  than one a day. Learners pick email and/or notification under Preferences > Notification preferences. Teachers can
+  switch reminders off per course (Course format settings > Review reminders).
 - **Mark for review.** Every unlocked node has a button to add an activity to your weak spots by hand, or remove it.
   Manual marks are never cleared automatically.
 - **Study plan.** Pick a target date and a daily goal. Remaining lessons and reviews are spread evenly over the days left,
@@ -149,7 +153,7 @@ npx grunt amd --root=course/format/pathway
 ## Tests
 
 - **PHPUnit** (`tests/`): rules engine, manager and observer, web services, privacy provider, badge bridge (including
-  issuing a real course badge), backup and restore, and course deletion. Run them with `vendor/bin/phpunit --testsuite format_pathway_testsuite`.
+  issuing a real course badge), backup and restore, course deletion, dashboard downloads and review reminders. Run them with `vendor/bin/phpunit --testsuite format_pathway_testsuite`.
 - **Behat** (`tests/behat/pathway.feature`): empty trail, XP and a badge after completing an activity, mark for review
   and practise, joining the leaderboard, teachers turning the leaderboard off, the teacher dashboard, and creating a
   team challenge.
@@ -162,7 +166,8 @@ Stored per learner and course: XP ledger, weak spot queue, study plan, badges an
 Challenges and the badge bridge hold course settings only, no personal data. Team standings show group totals, never
 individual learners' XP; the teacher dashboard shows individuals to users with the dashboard capability.
 All of it is declared in the privacy provider and covered by export and deletion. Leaderboard members only ever see
-other members' nickname (or name) and XP. When a course is deleted, all of its Pathway data goes with it.
+other members' nickname (or name) and XP. Review reminders are sent through the Moodle messaging system, and
+the time of the last one is kept as a user preference so nobody gets two in a day. When a course is deleted, all of its Pathway data goes with it.
 
 ## Backup and restore
 
@@ -173,7 +178,7 @@ When restoring into an existing course, a learner's existing plan, leaderboard e
 
 ## Ideas for later
 
-A digest of reviews due, XP multipliers for challenges, and the full trail inside the
+XP multipliers for challenges, and the full trail inside the
 Moodle App.
 
 ## Author and copyright
