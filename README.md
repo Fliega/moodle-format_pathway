@@ -7,6 +7,7 @@ path, and learners collect XP, keep a streak going and come back to the things t
 ![PHP 8.2+](https://img.shields.io/badge/PHP-8.2%2B-777bb4)
 ![License GPLv3+](https://img.shields.io/badge/license-GPL%20v3%2B-2ea44f)
 ![Maturity alpha](https://img.shields.io/badge/maturity-alpha-orange)
+[![Moodle Plugin CI](https://github.com/Fliega/moodle-format_pathway/actions/workflows/ci.yml/badge.svg)](https://github.com/Fliega/moodle-format_pathway/actions/workflows/ci.yml)
 
 ## Why I built it
 
@@ -108,8 +109,8 @@ manual criteria, then link it on the teacher dashboard.
 
 ## Status
 
-This is alpha software. The PHPUnit tests run and pass on Moodle 5.0, but the Behat scenarios, the Moodle App tab and
-the actual issuing of Moodle badges still need to be checked on a real site. If something breaks, please open an issue.
+This is alpha software. PHPUnit and Behat run on every change against Moodle 5.0 to 5.3, but the Moodle App tab still
+needs to be tried in the real app. If something breaks, please open an issue.
 
 Use at your own risk.
 
@@ -124,6 +125,7 @@ Use at your own risk.
 
 - [Full guide](docs/GUIDE.md) (teacher guide, challenges, badges, permissions)
 - [Changelog](CHANGES.md)
+- [Contributing](CONTRIBUTING.md) and [security policy](SECURITY.md)
 
 ## Author and license
 

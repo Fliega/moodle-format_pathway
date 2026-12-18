@@ -72,4 +72,63 @@ final class badgebridge_test extends \advanced_testcase {
 
         $this->assertTrue($DB->record_exists('format_pathway_badge', ['userid' => $learner->id, 'badgekey' => 'firststep']));
     }
+
+    /**
+     * Earning a mapped achievement issues the active Moodle course badge, once.
+     */
+    public function test_issue_mapped_course_badge(): void {
+        global $CFG, $DB;
+        require_once($CFG->libdir . '/badgeslib.php');
+        $this->resetAfterTest();
+        set_config('enablebadges', 1);
+        set_config('badges_allowcoursebadges', 1);
+        $generator = $this->getDataGenerator();
+        $course = $generator->create_course(['format' => 'pathway', 'enablecompletion' => 1]);
+        $learner = $generator->create_user();
+        $generator->enrol_user($learner->id, $course->id, 'student');
+        $badge = $generator->get_plugin_generator('core_badges')->create_badge([
+            'courseid' => $course->id,
+            'type' => BADGE_TYPE_COURSE,
+            'status' => BADGE_STATUS_ACTIVE,
+        ]);
+        $bridge = new badgebridge(get_course($course->id));
+        $bridge->set_map(['firststep' => $badge->id]);
+        $this->assertSame(['firststep' => (int) $badge->id], $bridge->get_map());
+
+        $page = $generator->create_module('page', ['course' => $course->id, 'completion' => COMPLETION_TRACKING_MANUAL]);
+        $cm = get_fast_modinfo($course, $learner->id)->get_cm($page->cmid);
+        (new \completion_info(get_course($course->id)))->update_state($cm, COMPLETION_COMPLETE, $learner->id);
+        // The generated test badge has no image, so Moodle reports that it could not bake one.
+        $this->resetDebugging();
+
+        $this->assertTrue($DB->record_exists('badge_issued', ['badgeid' => $badge->id, 'userid' => $learner->id]));
+        $this->assertSame(0, $bridge->issue((int) $learner->id, ['firststep']));
+        $this->assertSame(1, $DB->count_records('badge_issued', ['badgeid' => $badge->id, 'userid' => $learner->id]));
+    }
+
+    /**
+     * A badge map row that points at another course's badge is never issued.
+     */
+    public function test_issue_ignores_badge_of_another_course(): void {
+        global $CFG, $DB;
+        require_once($CFG->libdir . '/badgeslib.php');
+        $this->resetAfterTest();
+        set_config('enablebadges', 1);
+        set_config('badges_allowcoursebadges', 1);
+        $generator = $this->getDataGenerator();
+        $course = $generator->create_course(['format' => 'pathway']);
+        $other = $generator->create_course();
+        $learner = $generator->create_user();
+        $badge = $generator->get_plugin_generator('core_badges')->create_badge([
+            'courseid' => $other->id,
+            'type' => BADGE_TYPE_COURSE,
+            'status' => BADGE_STATUS_ACTIVE,
+        ]);
+        $DB->insert_record('format_pathway_badgemap', (object) [
+            'courseid' => $course->id, 'badgekey' => 'firststep', 'badgeid' => $badge->id,
+        ]);
+
+        $this->assertSame(0, (new badgebridge(get_course($course->id)))->issue((int) $learner->id, ['firststep']));
+        $this->assertFalse($DB->record_exists('badge_issued', ['badgeid' => $badge->id]));
+    }
 }

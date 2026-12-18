@@ -146,13 +146,13 @@ npx grunt amd --root=course/format/pathway
 
 ## Tests
 
-- **PHPUnit** (`tests/`): rules engine, manager and observer, web services, privacy provider, backup and restore,
-  and course deletion. Run them with `vendor/bin/phpunit --testsuite format_pathway_testsuite`.
+- **PHPUnit** (`tests/`): rules engine, manager and observer, web services, privacy provider, badge bridge (including
+  issuing a real course badge), backup and restore, and course deletion. Run them with `vendor/bin/phpunit --testsuite format_pathway_testsuite`.
 - **Behat** (`tests/behat/pathway.feature`): empty trail, XP and a badge after completing an activity, mark for review
   and practise, joining the leaderboard, teachers turning the leaderboard off, the teacher dashboard, and creating a
   team challenge.
 
-The Moodle App tab and the issuing of real Moodle badges are not covered by automated tests yet, so check those by hand.
+Both run on GitHub Actions for every push and pull request. The Moodle App tab is not covered by automated tests yet, so check it by hand.
 
 ## Privacy
 
