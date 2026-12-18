@@ -31,6 +31,7 @@ use format_pathway\form\challenge_form;
 use format_pathway\local\badgebridge;
 use format_pathway\local\dashboard;
 use format_pathway\local\engine;
+use format_pathway\local\export;
 use format_pathway\local\teamwork;
 
 $courseid = required_param('courseid', PARAM_INT);
@@ -53,6 +54,23 @@ $PAGE->set_context($context);
 $PAGE->set_pagelayout('incourse');
 $PAGE->set_title(get_string('dashboard', 'format_pathway'));
 $PAGE->set_heading($course->fullname);
+
+$dataformat = optional_param('dataformat', '', PARAM_ALPHA);
+if ($dataformat !== '') {
+    require_sesskey();
+    $table = required_param('export', PARAM_ALPHA);
+    if (!export::is_valid_table($table)) {
+        throw new moodle_exception('invalidparameter', 'debug');
+    }
+    $export = new export($course);
+    \core\dataformat::download_data(
+        $export->get_filename($table),
+        $dataformat,
+        $export->get_columns($table),
+        $export->get_rows($table, $groupid)
+    );
+    exit;
+}
 
 $teamwork = new teamwork($course);
 
@@ -115,8 +133,23 @@ $challenges = array_map(static function (array $row) use ($pageurl): array {
     return $row;
 }, $teamwork->get_challenge_list());
 
+$downloadparams = ['courseid' => $courseid, 'group' => $groupid];
+$downloadurl = $baseurl->out_omit_querystring();
+
 echo $OUTPUT->header();
 echo $OUTPUT->render_from_template('format_pathway/dashboard', [
+    'hotspotsdownload' => $OUTPUT->download_dataformat_selector(
+        get_string('exporthotspots', 'format_pathway'),
+        $downloadurl,
+        'dataformat',
+        $downloadparams + ['export' => export::HOTSPOTS]
+    ),
+    'learnersdownload' => $OUTPUT->download_dataformat_selector(
+        get_string('exportlearners', 'format_pathway'),
+        $downloadurl,
+        'dataformat',
+        $downloadparams + ['export' => export::LEARNERS]
+    ),
     'groupselect' => $groupselect,
     'summary' => $result['summary'],
     'hotspots' => $result['hotspots'],

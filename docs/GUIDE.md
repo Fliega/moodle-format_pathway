@@ -117,6 +117,8 @@ Good to know:
 - **Weak spots by activity:** the activities most learners are struggling with, split into failed, low grade, marked by the
   learner, and due now. These are good candidates to revisit in class.
 - **Learners:** those needing attention come first. Use the group filter to focus on one group.
+- **Downloads:** below each table there is a download button for CSV, Excel, ODS and the other data formats enabled
+  on your site. The download uses the group you have selected.
 
 ### Connecting Moodle badges
 
@@ -152,7 +154,7 @@ npx grunt amd --root=course/format/pathway
   and practise, joining the leaderboard, teachers turning the leaderboard off, the teacher dashboard, and creating a
   team challenge.
 
-Both run on GitHub Actions for every push and pull request. The Moodle App tab is not covered by automated tests yet, so check it by hand.
+Both run on GitHub Actions for every push and pull request.
 
 ## Privacy
 
@@ -171,7 +173,7 @@ When restoring into an existing course, a learner's existing plan, leaderboard e
 
 ## Ideas for later
 
-CSV export of the dashboard, a digest of reviews due, XP multipliers for challenges, and the full trail inside the
+A digest of reviews due, XP multipliers for challenges, and the full trail inside the
 Moodle App.
 
 ## Author and copyright
