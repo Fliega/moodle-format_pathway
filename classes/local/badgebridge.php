@@ -133,6 +133,9 @@ class badgebridge {
             }
             try {
                 $badge = new $class($map[$key]);
+                if ((int) $badge->courseid !== (int) $this->course->id) {
+                    continue;
+                }
                 if ($badge->is_active() && !$badge->is_issued($userid)) {
                     $badge->issue($userid);
                     $issued++;

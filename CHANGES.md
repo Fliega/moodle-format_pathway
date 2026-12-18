@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.3
+
+- Badge bridge only issues badges that belong to the course, even if a stored link points elsewhere.
+- Tests for issuing a real Moodle course badge through the badge bridge.
+- Added SECURITY.md, CONTRIBUTING.md, issue and pull request templates.
+
 ## 0.3.2
 
 - Deleting a course now removes its Pathway data, also when the course was switched to another format first.
