@@ -52,6 +52,17 @@ class challenge_form extends \moodleform {
         $mform->addRule('goalxp', null, 'required', null, 'client');
         $mform->addRule('goalxp', null, 'numeric', null, 'client');
 
+        $options = [];
+        foreach (\format_pathway\local\teamwork::MULTIPLIERS as $multiplier) {
+            $options[$multiplier] = $multiplier === 100
+                ? get_string('multipliernone', 'format_pathway')
+                : \format_pathway\local\teamwork::multiplier_label($multiplier);
+        }
+        $mform->addElement('select', 'multiplier', get_string('challengemultiplier', 'format_pathway'), $options);
+        $mform->setType('multiplier', PARAM_INT);
+        $mform->setDefault('multiplier', 100);
+        $mform->addHelpButton('multiplier', 'challengemultiplier', 'format_pathway');
+
         $this->add_action_buttons(false, get_string('createchallenge', 'format_pathway'));
     }
 
@@ -69,6 +80,9 @@ class challenge_form extends \moodleform {
         }
         if ((int) $data['goalxp'] < 1) {
             $errors['goalxp'] = get_string('challengegoalerror', 'format_pathway');
+        }
+        if (!in_array((int) ($data['multiplier'] ?? 100), \format_pathway\local\teamwork::MULTIPLIERS, true)) {
+            $errors['multiplier'] = get_string('invalidchallenge', 'format_pathway');
         }
         return $errors;
     }

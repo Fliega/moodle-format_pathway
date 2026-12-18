@@ -57,7 +57,8 @@ The teacher dashboard:
   item along, "Still shaky" sends it back to the start. Any stop can also be added to the queue by hand.
 - **Study plan.** Pick a target date and a daily goal, and Pathway spreads the remaining work over the days left.
 - **Leaderboard, if you want it.** Weekly and all time. Learners have to opt in, and they can use a nickname.
-- **Team challenges.** The class works towards one XP goal. If the course uses groups, each group is a team.
+- **Team challenges.** The class works towards one XP goal. If the course uses groups, each group is a team. A challenge
+  can boost XP (1.5x, 2x or 3x) while it runs.
 - **Review reminders.** One message a morning when weak spots are due, listing them by course. Learners choose email,
   notification or both in their Moodle notification preferences.
 - **Moodle App.** A Pathway tab in the app with level, streak, daily goal, next step, reviews and badges.
@@ -72,8 +73,9 @@ activities the class struggles with most (failed, low grade, marked by the learn
 puts the people who need attention at the top. You can filter by group, and download both tables as CSV, Excel or
 any other format your site has enabled.
 
-**Challenges.** Give it a name, a start and end time and a class XP goal. Learners see a shared progress bar on the trail
-and in the app. A challenge that starts later shows up for learners when it begins.
+**Challenges.** Give it a name, a start and end time and a class XP goal, and optionally an XP multiplier for a double
+XP week. Learners see a shared progress bar and the boost on the trail and in the app. A challenge that starts later
+shows up for learners when it begins.
 
 **Moodle badges.** You can link each Pathway achievement to an active course badge. When a learner earns the achievement,
 Moodle issues the badge, so it shows up in their badge list and backpack. A badge is never issued twice.
@@ -119,7 +121,6 @@ Use at your own risk.
 
 ## Ideas for later
 
-- XP multipliers for challenges
 - The trail inside the Moodle App, not just the overview tab
 
 ## More

@@ -245,10 +245,13 @@ class manager {
     /**
      * Awards XP; completion XP is granted only once per activity.
      *
+     * While a team challenge with a multiplier is running, the bonus is added to the award and
+     * stored separately in bonusxp, so the base amount stays known.
+     *
      * @param int $cmid Course module id.
-     * @param int $xp XP to award.
+     * @param int $xp Base XP to award.
      * @param string $reason Either completion or review.
-     * @return int The XP actually awarded.
+     * @return int The XP actually awarded, bonus included.
      */
     public function award_xp(int $cmid, int $xp, string $reason): int {
         global $DB;
@@ -256,8 +259,14 @@ class manager {
         if ($reason === 'completion' && $DB->record_exists('format_pathway_xp', $key)) {
             return 0;
         }
-        $DB->insert_record('format_pathway_xp', (object) ($key + ['xp' => $xp, 'timecreated' => time()]));
-        return $xp;
+        $now = time();
+        $bonus = $xp > 0 ? teamwork::bonus_for($xp, (new teamwork($this->course))->get_active_multiplier($now)) : 0;
+        $DB->insert_record('format_pathway_xp', (object) ($key + [
+            'xp' => $xp + $bonus,
+            'bonusxp' => $bonus,
+            'timecreated' => $now,
+        ]));
+        return $xp + $bonus;
     }
 
     /**
@@ -554,7 +563,7 @@ class manager {
             'unitscomplete' => count(array_filter($path['units'], static fn(array $unit): bool => $unit['iscomplete'])),
             'perfect' => $DB->count_records_select(
                 'format_pathway_xp',
-                'courseid = :courseid AND userid = :userid AND reason = :reason AND xp >= :xp',
+                'courseid = :courseid AND userid = :userid AND reason = :reason AND xp - bonusxp >= :xp',
                 $key + ['reason' => 'completion', 'xp' => engine::XP_PERFECT]
             ),
             'mastered' => $DB->count_records('format_pathway_xp', $key + ['reason' => 'mastered']),

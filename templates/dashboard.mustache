@@ -41,6 +41,7 @@
         "challenges": [
             {
                 "id": 1, "name": "Sprint week", "start": "5/12/26, 09:00", "end": "12/12/26, 09:00", "goalxp": 500,
+                "hasboost": true, "boost": "2x",
                 "totalxp": 240, "goalpct": 48, "status": "Active", "isactive": true,
                 "deleteurl": "https://example.com/course/format/pathway/dashboard.php?action=deletechallenge"
             }
@@ -150,6 +151,7 @@
                         <th scope="col">{{#str}} challengename, format_pathway {{/str}}</th>
                         <th scope="col">{{#str}} challengestart, format_pathway {{/str}}</th>
                         <th scope="col">{{#str}} challengeend, format_pathway {{/str}}</th>
+                        <th scope="col">{{#str}} colmultiplier, format_pathway {{/str}}</th>
                         <th scope="col">{{#str}} challengeprogresscol, format_pathway {{/str}}</th>
                         <th scope="col">{{#str}} colstatus, format_pathway {{/str}}</th>
                         {{#canmanage}}<th scope="col"><span class="visually-hidden">{{#str}} challengedelete, format_pathway {{/str}}</span></th>{{/canmanage}}
@@ -161,6 +163,7 @@
                         <th scope="row">{{{name}}}</th>
                         <td>{{start}}</td>
                         <td>{{end}}</td>
+                        <td>{{#hasboost}}<span class="badge text-bg-warning">{{boost}}</span>{{/hasboost}}{{^hasboost}}<span class="text-body-secondary">{{#str}} multipliernone, format_pathway {{/str}}</span>{{/hasboost}}</td>
                         <td>{{#str}} challengeprogress, format_pathway, { "xp": {{totalxp}}, "goal": {{goalxp}} } {{/str}}</td>
                         <td><span class="badge {{#isactive}}text-bg-success{{/isactive}}{{^isactive}}text-bg-secondary{{/isactive}}">{{status}}</span></td>
                         {{#canmanage}}<td><a class="btn btn-sm btn-outline-danger" href="{{deleteurl}}">{{#str}} challengedelete, format_pathway {{/str}}</a></td>{{/canmanage}}

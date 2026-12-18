@@ -95,10 +95,13 @@ Feature: The pathway map shows progress, rewards and weak spots
     And I click on "Teacher dashboard" "link" in the "region-main" "region"
     When I set the field "Challenge name" to "Sprint week"
     And I set the field "Class XP goal" to "300"
+    And I set the field "XP multiplier" to "2x"
     And I press "Create challenge"
     Then I should see "Challenge created"
     And I should see "Sprint week"
+    And "2x" "text" should exist in the "Sprint week" "table_row"
     And I log out
     And I am on the "C1" "course" page logged in as "student1"
     And I should see "Team challenge"
     And I should see "0 of 300 XP as a class"
+    And I should see "2x XP while this challenge runs"

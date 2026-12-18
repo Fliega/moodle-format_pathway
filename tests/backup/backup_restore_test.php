@@ -54,7 +54,7 @@ final class backup_restore_test extends \advanced_testcase {
         $generator->enrol_user($learner->id, $course->id, 'student');
         $page = $generator->create_module('page', ['course' => $course->id, 'completion' => COMPLETION_TRACKING_MANUAL]);
 
-        (new teamwork(get_course($course->id)))->create_challenge('Sprint', time(), time() + WEEKSECS, 500);
+        (new teamwork(get_course($course->id)))->create_challenge('Sprint', time(), time() + WEEKSECS, 500, 150);
         $manager = new manager(get_course($course->id), (int) $learner->id);
         $manager->award_xp((int) $page->cmid, 40, 'completion');
         $manager->award_xp(0, 15, 'review');
@@ -125,11 +125,14 @@ final class backup_restore_test extends \advanced_testcase {
         $challenge = $DB->get_record('format_pathway_challenge', ['courseid' => $newcourseid], '*', MUST_EXIST);
         $this->assertSame('Sprint', $challenge->name);
         $this->assertEquals(500, $challenge->goalxp);
+        $this->assertEquals(150, $challenge->multiplier);
 
         $key = ['courseid' => $newcourseid, 'userid' => $learner->id];
         $this->assertTrue($DB->record_exists('format_pathway_xp', $key + ['cmid' => $newcm->id, 'reason' => 'completion']));
         $this->assertTrue($DB->record_exists('format_pathway_xp', $key + ['cmid' => 0, 'reason' => 'review']));
-        $this->assertEquals(55, $DB->get_field('format_pathway_xp', 'SUM(xp)', $key));
+        // The seeded challenge runs at 1.5x: 40 + 20 and 15 + 8 XP, bonus kept on restore.
+        $this->assertEquals(83, $DB->get_field('format_pathway_xp', 'SUM(xp)', $key));
+        $this->assertEquals(28, $DB->get_field('format_pathway_xp', 'SUM(bonusxp)', $key));
         $this->assertTrue($DB->record_exists('format_pathway_review', $key + ['cmid' => $newcm->id]));
         $this->assertEquals(45, $DB->get_field('format_pathway_plan', 'dailygoal', $key, MUST_EXIST));
         $this->assertSame('Ace', $DB->get_field('format_pathway_board', 'nickname', $key, MUST_EXIST));

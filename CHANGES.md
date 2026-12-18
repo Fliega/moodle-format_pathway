@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.6.0
+
+- Challenge XP multipliers: a team challenge can boost all XP earned inside its window by 1.5x, 2x or 3x. Learners see
+  the boost on the challenge card on the trail and in the Moodle App; the dashboard lists it per challenge.
+- If boosted challenges overlap, the highest multiplier applies.
+- The XP ledger stores the bonus part separately (`bonusxp`), so the Perfectionist achievement is still based on the
+  real result. Backup, restore and the privacy export include it.
+
 ## 0.5.0
 
 - Review reminders: a daily scheduled task sends each learner one message listing the weak spots that are due, grouped

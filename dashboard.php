@@ -91,7 +91,13 @@ if ($canmanage && $action === 'deletechallenge') {
 
 $challengeform = $canmanage ? new challenge_form($pageurl) : null;
 if ($challengeform && ($data = $challengeform->get_data())) {
-    $teamwork->create_challenge($data->name, (int) $data->timestart, (int) $data->timeend, (int) $data->goalxp);
+    $teamwork->create_challenge(
+        $data->name,
+        (int) $data->timestart,
+        (int) $data->timeend,
+        (int) $data->goalxp,
+        (int) $data->multiplier
+    );
     redirect($pageurl, get_string('challengecreated', 'format_pathway'), null, notification::NOTIFY_SUCCESS);
 }
 

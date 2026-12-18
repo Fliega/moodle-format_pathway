@@ -52,7 +52,7 @@ class backup_format_pathway_plugin extends backup_format_plugin {
         $challenge = new backup_nested_element(
             'pathway_challenge',
             ['id'],
-            ['name', 'timestart', 'timeend', 'goalxp', 'timecreated']
+            ['name', 'timestart', 'timeend', 'goalxp', 'multiplier', 'timecreated']
         );
         $wrapper->add_child($challenges);
         $challenges->add_child($challenge);
@@ -69,11 +69,11 @@ class backup_format_pathway_plugin extends backup_format_plugin {
         }
 
         $xps = new backup_nested_element('pathway_xps');
-        $xp = new backup_nested_element('pathway_xp', ['id'], ['userid', 'xp', 'reason', 'timecreated']);
+        $xp = new backup_nested_element('pathway_xp', ['id'], ['userid', 'xp', 'bonusxp', 'reason', 'timecreated']);
         $wrapper->add_child($xps);
         $xps->add_child($xp);
         $xp->set_source_sql(
-            'SELECT id, userid, xp, reason, timecreated
+            'SELECT id, userid, xp, bonusxp, reason, timecreated
                FROM {format_pathway_xp}
               WHERE courseid = ? AND cmid = 0
            ORDER BY id ASC',
@@ -124,7 +124,7 @@ class backup_format_pathway_plugin extends backup_format_plugin {
         }
 
         $xps = new backup_nested_element('pathway_xps');
-        $xp = new backup_nested_element('pathway_xp', ['id'], ['userid', 'xp', 'reason', 'timecreated']);
+        $xp = new backup_nested_element('pathway_xp', ['id'], ['userid', 'xp', 'bonusxp', 'reason', 'timecreated']);
         $wrapper->add_child($xps);
         $xps->add_child($xp);
         $xp->set_source_table('format_pathway_xp', ['cmid' => backup::VAR_MODID], 'id ASC');

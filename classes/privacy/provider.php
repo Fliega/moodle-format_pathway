@@ -54,6 +54,7 @@ class provider implements
             'userid' => 'privacy:metadata:xp:userid',
             'cmid' => 'privacy:metadata:xp:cmid',
             'xp' => 'privacy:metadata:xp:xp',
+            'bonusxp' => 'privacy:metadata:xp:bonusxp',
             'reason' => 'privacy:metadata:xp:reason',
             'timecreated' => 'privacy:metadata:xp:timecreated',
         ], 'privacy:metadata:xp');
@@ -147,6 +148,7 @@ class provider implements
                 $data['xp'][] = [
                     'cmid' => (int) $record->cmid,
                     'xp' => (int) $record->xp,
+                    'bonusxp' => (int) $record->bonusxp,
                     'reason' => $record->reason,
                     'timecreated' => transform::datetime($record->timecreated),
                 ];

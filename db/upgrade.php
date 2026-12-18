@@ -108,5 +108,21 @@ function xmldb_format_pathway_upgrade($oldversion) {
         upgrade_plugin_savepoint(true, 2026121801, 'format', 'pathway');
     }
 
+    if ($oldversion < 2026121900) {
+        $table = new xmldb_table('format_pathway_challenge');
+        $field = new xmldb_field('multiplier', XMLDB_TYPE_INTEGER, '3', null, XMLDB_NOTNULL, null, '100', 'goalxp');
+        if (!$dbman->field_exists($table, $field)) {
+            $dbman->add_field($table, $field);
+        }
+
+        $table = new xmldb_table('format_pathway_xp');
+        $field = new xmldb_field('bonusxp', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0', 'xp');
+        if (!$dbman->field_exists($table, $field)) {
+            $dbman->add_field($table, $field);
+        }
+
+        upgrade_plugin_savepoint(true, 2026121900, 'format', 'pathway');
+    }
+
     return true;
 }

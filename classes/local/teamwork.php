@@ -27,6 +27,9 @@ use stdClass;
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class teamwork {
+    /** @var int[] Allowed XP multipliers in percent; 100 means no boost. */
+    public const MULTIPLIERS = [100, 150, 200, 300];
+
     /** @var stdClass The course. */
     private stdClass $course;
 
@@ -46,12 +49,13 @@ class teamwork {
      * @param int $timestart Start timestamp.
      * @param int $timeend End timestamp, after the start.
      * @param int $goalxp Class XP goal, at least 1.
+     * @param int $multiplier XP multiplier in percent, one of {@see self::MULTIPLIERS}.
      * @return int The new challenge id.
      */
-    public function create_challenge(string $name, int $timestart, int $timeend, int $goalxp): int {
+    public function create_challenge(string $name, int $timestart, int $timeend, int $goalxp, int $multiplier = 100): int {
         global $DB;
         $name = \core_text::substr(trim($name), 0, 100);
-        if ($name === '' || $timeend <= $timestart || $goalxp < 1) {
+        if ($name === '' || $timeend <= $timestart || $goalxp < 1 || !in_array($multiplier, self::MULTIPLIERS, true)) {
             throw new \moodle_exception('invalidchallenge', 'format_pathway');
         }
         return $DB->insert_record('format_pathway_challenge', (object) [
@@ -60,6 +64,7 @@ class teamwork {
             'timestart' => $timestart,
             'timeend' => $timeend,
             'goalxp' => $goalxp,
+            'multiplier' => $multiplier,
             'timecreated' => time(),
         ]);
     }
@@ -93,6 +98,47 @@ class teamwork {
             1
         );
         return $records ? reset($records) : null;
+    }
+
+    /**
+     * The XP multiplier in force, the highest of all running challenges.
+     *
+     * @param int|null $time Time to check, now when omitted.
+     * @return int Multiplier in percent, 100 when no boost applies.
+     */
+    public function get_active_multiplier(?int $time = null): int {
+        global $DB;
+        $time = $time ?? time();
+        $multiplier = $DB->get_field_sql(
+            'SELECT MAX(multiplier) FROM {format_pathway_challenge}
+              WHERE courseid = :courseid AND timestart <= :start AND timeend >= :end',
+            ['courseid' => $this->course->id, 'start' => $time, 'end' => $time]
+        );
+        return max(100, (int) $multiplier);
+    }
+
+    /**
+     * Adds the bonus of a multiplier to a base XP amount, rounded to whole XP.
+     *
+     * @param int $xp Base XP.
+     * @param int $multiplier Multiplier in percent.
+     * @return int Bonus XP, 0 when there is no boost.
+     */
+    public static function bonus_for(int $xp, int $multiplier): int {
+        if ($xp <= 0 || $multiplier <= 100) {
+            return 0;
+        }
+        return (int) round($xp * ($multiplier - 100) / 100);
+    }
+
+    /**
+     * Display label for a multiplier, such as 1.5x.
+     *
+     * @param int $multiplier Multiplier in percent.
+     * @return string
+     */
+    public static function multiplier_label(int $multiplier): string {
+        return get_string('multipliervalue', 'format_pathway', format_float($multiplier / 100, 1, true, true));
     }
 
     /**
@@ -147,9 +193,13 @@ class teamwork {
         }
 
         $goal = max(1, (int) $challenge->goalxp);
+        $multiplier = (int) $challenge->multiplier;
         return [
             'id' => (int) $challenge->id,
             'name' => format_string($challenge->name, true, ['context' => $context]),
+            'multiplier' => $multiplier,
+            'hasboost' => $multiplier > 100,
+            'boost' => self::multiplier_label($multiplier),
             'goalxp' => $goal,
             'totalxp' => $total,
             'goalpct' => min(100, (int) floor($total * 100 / $goal)),
@@ -196,6 +246,8 @@ class teamwork {
                 'start' => userdate((int) $record->timestart, $format),
                 'end' => userdate((int) $record->timeend, $format),
                 'goalxp' => (int) $record->goalxp,
+                'hasboost' => $progress['hasboost'],
+                'boost' => $progress['boost'],
                 'totalxp' => $progress['totalxp'],
                 'goalpct' => $progress['goalpct'],
                 'status' => get_string('challenge' . $status, 'format_pathway'),
