@@ -34,7 +34,7 @@
         "learners": [
             {
                 "userid": 3, "name": "Sam Learner", "xp": 135, "lastactive": "5/12/26", "weak": 2, "due": 2,
-                "hasdue": true, "isneverstarted": false, "isinactive": false
+                "hasdue": true, "duelabel": "2 reviews due", "isneverstarted": false, "isinactive": false
             }
         ],
         "haschallenges": true,
@@ -126,7 +126,7 @@
                         <td>
                             {{#isneverstarted}}<span class="badge text-bg-secondary">{{#str}} statusneverstarted, format_pathway {{/str}}</span>{{/isneverstarted}}
                             {{#isinactive}}<span class="badge text-bg-warning">{{#str}} statusinactive, format_pathway {{/str}}</span>{{/isinactive}}
-                            {{#hasdue}}<span class="badge text-bg-danger">{{#str}} statusdue, format_pathway, {{due}} {{/str}}</span>{{/hasdue}}
+                            {{#hasdue}}<span class="badge text-bg-danger">{{duelabel}}</span>{{/hasdue}}
                         </td>
                     </tr>
                     {{/learners}}

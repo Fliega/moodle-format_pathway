@@ -1,60 +1,38 @@
-<div align="center">
+# Pathway map (format_pathway)
 
-# Moodle course format: Pathway map
+A course format for Moodle that lays a course out as a trail. Each activity with completion tracking is a stop on the
+path, and learners collect XP, keep a streak going and come back to the things they got wrong.
 
-### Turn any Moodle course into a learning trail people actually want to follow.
+![Moodle 5.0+](https://img.shields.io/badge/Moodle-5.0%2B-f98012)
+![PHP 8.2+](https://img.shields.io/badge/PHP-8.2%2B-777bb4)
+![License GPLv3+](https://img.shields.io/badge/license-GPL%20v3%2B-2ea44f)
+![Maturity alpha](https://img.shields.io/badge/maturity-alpha-orange)
 
-**XP · levels · streaks · badges · spaced-repetition weak spots · team challenges · a teacher dashboard that shows who needs you today**
+## Why I built it
 
-![Moodle 5.0+](https://img.shields.io/badge/Moodle-5.0%2B-f98012?style=for-the-badge)
-![Bootstrap 5](https://img.shields.io/badge/Bootstrap-5-7952b3?style=for-the-badge)
-![PHP 8.2+](https://img.shields.io/badge/PHP-8.2%2B-777bb4?style=for-the-badge)
-![License GPLv3+](https://img.shields.io/badge/license-GPL%20v3%2B-2ea44f?style=for-the-badge)
-![Maturity alpha](https://img.shields.io/badge/maturity-alpha-orange?style=for-the-badge)
+A typical Moodle course is one long page of sections. Learners scroll, lose their place, and don't really know what to do
+next. Teachers usually find out who has fallen behind when the test results come in.
 
-*A course format by [Fliega](https://github.com/Fliega)*
+Pathway tries to fix both. Learners see one path with the next step highlighted. If they fail an activity it goes into a
+review queue and comes back a few days later. Teachers get a dashboard that lists who hasn't started, who has gone quiet,
+and which activities most of the class is struggling with.
 
-</div>
+Because it is a course format, there's nothing else to install. Choose it in the course settings, turn on activity
+completion, and that's it.
 
----
+## Screenshots
 
-## 💡 The idea
-
-Most courses are a long scroll of sections. Learners can't see where they are, what to do next, or why it matters,
-and teachers can't see who is slipping until the exam.
-
-**Pathway map replaces the scroll with a winding trail.** Every activity is a node. Finish one, earn XP, keep your streak,
-and the next node lights up. Fail one, and it quietly joins a spaced-repetition queue so it comes back when you are about to
-forget it. Meanwhile the teacher gets a single dashboard that says: *these learners need you, these activities trip everyone up.*
-
-It is a **course format**, so there is nothing to bolt on. Pick it in Course settings, switch on activity completion, done.
-
-```
-        ✔ Welcome ───╮
-                     ╰──● Fractions ──╮
-                                      ╰── ◉ Quiz 1   ◀── you are here (pulsing)
-              ╭───────────────────────╯
-        🔒 Quiz 2 ──╮
-                    ╰── 🔒 Final project
-```
-
----
-
-## 📸 See it in action
-
-### The learner's page
-
-Level, streak and daily goal on top, a big **Continue learning** button, weak spots due for review, and the badge shelf.
+The learner's page: level, streak and daily goal at the top, a "Continue learning" button, weak spots that are due for
+review, and the badge shelf.
 
 ![Learner overview](docs/images/learner-overview.png)
 
-### The trail
+The trail. Completed, needs review, up next and available stops each look different. Locked stops wait until the ones
+before them are done (if path locking is on).
 
-Completed, needs-review, up-next and available nodes, each with its own look. Locked nodes wait their turn.
+<p align="center"><img src="docs/images/trail.png" alt="The trail" width="55%"></p>
 
-<p align="center"><img src="docs/images/trail.png" alt="The winding trail" width="55%"></p>
-
-### Team challenge, leaderboard and study plan
+Team challenge, leaderboard and study plan:
 
 ![Team challenge](docs/images/team-challenge.png)
 
@@ -62,156 +40,92 @@ Completed, needs-review, up-next and available nodes, each with its own look. Lo
 
 ![Study plan](docs/images/study-plan.png)
 
-### The teacher dashboard
-
-Who needs you today, which activities trip the class, and your running challenges.
+The teacher dashboard:
 
 ![Teacher dashboard](docs/images/teacher-dashboard.png)
 
----
+## What learners get
 
-## ✨ Why learners love it
+- **A clear next step.** One path, and the next stop pulses (unless the browser asks for reduced motion).
+- **XP and levels.** 10 to 25 XP per activity depending on the grade, given once per activity.
+- **Streaks.** A streak lasts until the end of the day after your last active day, so missing one evening doesn't reset it.
+- **Daily goal.** A ring showing today's XP against your own target.
+- **Eight achievements.** First step, On a roll, Week warrior, High flyer, Unit cleared, Perfectionist, Sharp memory and
+  Course cleared. New ones are marked for a day.
+- **Weak spots.** Failed or low-scoring activities go into a Leitner queue (1, 3, 7, 14 and 30 days). "Got it" moves an
+  item along, "Still shaky" sends it back to the start. Any stop can also be added to the queue by hand.
+- **Study plan.** Pick a target date and a daily goal, and Pathway spreads the remaining work over the days left.
+- **Leaderboard, if you want it.** Weekly and all time. Learners have to opt in, and they can use a nickname.
+- **Team challenges.** The class works towards one XP goal. If the course uses groups, each group is a team.
+- **Moodle App.** A Pathway tab in the app with level, streak, daily goal, next step, reviews and badges.
 
-| | |
-|---|---|
-| 🛤️ **Always know what's next** | A single winding path. The up-next node pulses; locked, available, completed and needs-review nodes each look different. |
-| ⚡ **XP and levels** | 10 to 25 XP per activity depending on the grade, awarded once. Levels give a sense of momentum. |
-| 🔥 **Streaks** | Keep learning daily. A streak survives until the end of the day after your last active day, so one busy evening isn't punished. |
-| 🎯 **Daily goal ring** | Today's XP against your own goal, at a glance. |
-| 🏅 **8 achievements** | First step, On a roll, Week warrior, High flyer, Unit cleared, Perfectionist, Sharp memory, Course cleared. New ones glow for a day. |
-| 🧠 **Weak spots that fix themselves** | Failed or low-scoring activities enter a Leitner queue (1, 3, 7, 14, 30 days). Tap *Got it* or *Still shaky*. Graduate an item and earn *Sharp memory*. |
-| 🔖 **Mark for review** | See something you're unsure of? One button adds any node to your weak spots, by hand. |
-| 📅 **Study plan** | Pick an exam date and a daily goal. Pathway spreads remaining lessons and reviews over the days left and gives you *today's mission*. |
-| 🏆 **Opt-in leaderboard** | Weekly and all-time. Learners choose to join, and can use a nickname. Nobody is ranked against their will. |
-| 👥 **Team challenges** | The whole class chases a shared XP goal. Groups become teams. Cooperative first, competitive when you want it. |
-| 📱 **Moodle App tab** | Level, streak, daily goal, next step, reviews and badges in the official app. |
+A few things are deliberate. The leaderboard is opt-in. Learners only see class and group totals, never another learner's
+XP. Weak spots never block progress, so one bad quiz doesn't lock anyone out.
 
-> **Designed for motivation, not pressure.** The leaderboard is opt-in, nicknames are allowed, learners only ever see class
-> and group totals (never each other's individual XP), weak spots never block progress, and the pulsing node respects
-> *prefers-reduced-motion*.
+## What teachers get
 
----
+**Dashboard.** Headline numbers (learners, weak spots, reviews due, inactive for 7+ days, XP this week), a list of the
+activities the class struggles with most (failed, low grade, marked by the learner, due now), and a learner table that
+puts the people who need attention at the top. You can filter by group.
 
-## 🧑‍🏫 Why teachers love it
+**Challenges.** Give it a name, a start and end time and a class XP goal. Learners see a shared progress bar on the trail
+and in the app. A challenge that starts later shows up for learners when it begins.
 
-### A dashboard that answers "who needs me today?"
+**Moodle badges.** You can link each Pathway achievement to an active course badge. When a learner earns the achievement,
+Moodle issues the badge, so it shows up in their badge list and backpack. A badge is never issued twice.
 
-- **Headline numbers:** learners, weak spots, reviews due, inactive for 7+ days (or not started), XP this week.
-- **Weak spots by activity:** the activities most of the class struggles with, split into *failed*, *low grade*, *marked by the learner* and *due now*. Perfect material for a five minute recap.
-- **Learner table, triage first:** not started, inactive, reviews due float to the top.
-- **Group filter** for focusing on one class or cohort.
+**Normal editing.** With editing on, you get the standard Moodle course editor.
 
-### Challenges in a minute
+## Installation
 
-Name it, pick a start and end, set a class XP goal, click **Create challenge**. Learners instantly get a shared progress bar on
-their trail and in the app. With Moodle groups, teams get a ranked standing. Schedule challenges ahead, and they appear when
-they begin.
+1. Copy the plugin to `course/format/pathway` (`public/course/format/pathway` on Moodle 5.1 and later).
+2. Go to Site administration > Notifications and run the upgrade.
+3. In a course, set the course format to "Pathway map".
+4. Turn on activity completion and add a completion condition to each activity. Only tracked activities appear on the trail.
+5. Optionally adjust the course format options: weak spot threshold (70% by default), path locking, default daily goal,
+   and whether the leaderboard is available.
 
-### Real Moodle badges, automatically
+For Moodle badges, enable course badges (Site administration > Badges > Badges settings), create a course badge with
+manual criteria, then link it on the teacher dashboard.
 
-The **badge bridge** maps each Pathway achievement to an active Moodle course badge. When a learner earns the achievement,
-the official badge is issued: it shows in their badge list and their Open Badges backpack. Never issued twice.
+## Requirements
 
-### You keep every tool you already use
+- Moodle 5.0 or later
+- PHP 8.2 or later
 
-In editing mode Pathway shows the standard Moodle course editor. Nothing is taken away from teachers.
+## Capabilities
 
----
+- `format/pathway:viewdashboard` opens the teacher dashboard (teachers, editing teachers, managers).
+- `format/pathway:manage` creates and deletes challenges and edits the badge links (editing teachers, managers).
 
-## 🧩 Feature checklist
+## Privacy, backup and course deletion
 
-**Learner experience**
+- The privacy provider covers export and deletion of everything stored per learner: XP, weak spots, study plans,
+  achievements and leaderboard membership.
+- Course backups always include challenges and badge links. Learner progress is included when the backup includes user
+  data, and it is restored against the new copies of the activities. Course copy works the same way.
+- Deleting a course removes all of its Pathway data, even if the course was switched to another format first.
 
-- [x] Winding trail, one node per completion-tracked activity
-- [x] Node states: completed, up next, available, locked, needs review
-- [x] XP (once per activity), levels, streaks, daily goal ring
-- [x] 8 automatic achievement badges with "New!" highlight
-- [x] Leitner spaced-repetition weak spots with XP for reviews
-- [x] Manual "Mark for review" on every unlocked node
-- [x] Study plan with target date, daily goal and today's mission
-- [x] Opt-in leaderboard (7 days and all time) with nicknames
-- [x] Team challenge card with shared progress
-- [x] Optional *Lock the path* so activities unlock in order
-- [x] Keyboard and screen reader friendly: every node announces its state
+## Status
 
-**Teacher tools**
+This is alpha software. The PHPUnit tests run and pass on Moodle 5.0, but the Behat scenarios, the Moodle App tab and
+the actual issuing of Moodle badges still need to be checked on a real site. If something breaks, please open an issue.
 
-- [x] Class dashboard: headline numbers, weak spots by activity, attention-first learner table
-- [x] Group filter
-- [x] Time-boxed team challenges with group standings
-- [x] Badge bridge to Moodle course badges
-- [x] Per-course settings: weak spot threshold, path locking, default daily goal, leaderboard on or off
-- [x] Two capabilities: `format/pathway:viewdashboard`, `format/pathway:manage`
+Use at your own risk.
 
-**Platform**
-
-- [x] Moodle 5.0+, Bootstrap 5 only, PHP 8.2+
-- [x] Moodle App tab via the mobile add-on mechanism
-- [x] Privacy API provider (export and delete)
-- [x] PHPUnit tests, Behat feature, GitHub Actions workflow for moodle-plugin-ci
-
----
-
-## 🚀 Two minute setup
-
-1. Copy the folder to `course/format/pathway` (`public/course/format/pathway` on Moodle 5.1+).
-2. Visit **Site administration > Notifications** to run the upgrade.
-3. In a course, set **Course format** to **Pathway map**.
-4. Turn on **activity completion** and set a condition on each activity. Only tracked activities become nodes.
-5. Optional: set the weak spot threshold (default 70%), path locking, default daily XP goal, leaderboard availability.
-
-Want official badges? Enable course badges (Site administration > Badges > Badges settings), create a badge with manual criteria,
-and map it on the Teacher dashboard.
-
----
-
-## 🎬 A day in the life
-
-**Maya, learner.** She opens the course on her phone. The ring says 20 of 30 XP today, her streak is at 6, and the next node
-pulses. She finishes a quiz with 55%. It drops into her weak spots. Three days later Pathway nudges her: *Got it*. She
-graduates the item, earns **Sharp memory**, and the official Moodle badge lands in her backpack.
-
-**Mr. Okafor, teacher.** Monday morning, one glance at the dashboard: four learners haven't started, and "Fractions quiz" is the
-activity most of the class marked as shaky. He spends ten minutes on fractions, then creates a **Revision week** challenge with a
-2,000 XP class goal. By Friday the progress bar is full and the class has earned a pizza.
-
----
-
-## 🔒 Privacy and ethics
-
-- Leaderboard is **opt-in**, with nicknames.
-- Learners see class and group **totals only**, never someone else's individual XP.
-- Full Moodle **Privacy API** support: data export and deletion for XP, streaks, weak spots, plans, leaderboard choices.
-- Weak spots **never block** progress, so a bad day doesn't lock a learner out.
-- Respects *prefers-reduced-motion*.
-
----
-
-## 🧭 Roadmap ideas
+## Ideas for later
 
 - CSV export of the dashboard
-- Scheduled digests of reviews due
-- Challenge XP multipliers
-- A full Moodle App course format with the trail inside the app
-- Behat coverage for the app tab and badge issuing
+- A daily or weekly digest of reviews due
+- XP multipliers for challenges
+- The trail inside the Moodle App, not just the overview tab
 
-Have a wish? Open an issue at [github.com/Fliega](https://github.com/Fliega).
+## More
 
----
-
-## ⚠️ Project status
-
-Pathway map is in **alpha** (work in progress). It was developed and reviewed without proper testing (afterall, its a hobby project that was built with very limited freetime), so expect small fixes on the first, mainly in the badge bridge, the Moodle App template, and. Please report anything you hit.
-
----
-
-## 📚 More documentation
-
-- [Full guide: teacher guide, challenges, badge bridge, permissions](docs/GUIDE.md)
+- [Full guide](docs/GUIDE.md) (teacher guide, challenges, badges, permissions)
 - [Changelog](CHANGES.md)
 
-<div align="center">
+## Author and license
 
-**Made with care by [Fliega](https://github.com/Fliega)** · © 2026 Fliega · GPL v3 or later
-
-</div>
+Written by [Fliega](https://github.com/Fliega). Copyright 2026 Fliega.
+Licensed under the GNU GPL v3 or later, see [LICENSE](LICENSE).

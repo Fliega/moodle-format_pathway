@@ -18,8 +18,8 @@
  * Strings for the Pathway course format.
  *
  * @package    format_pathway
- * @author     Fliega (https://github.com/Fliega)
- * @copyright  2026 Fliega
+ * @author     Fliega
+ * @copyright  2026 Fliega {@link https://github.com/Fliega}
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
@@ -191,6 +191,7 @@ $string['state_locked'] = 'Locked';
 $string['state_todo'] = 'Available';
 $string['state_weak'] = 'Needs review';
 $string['statusdue'] = '{$a} reviews due';
+$string['statusdueone'] = '1 review due';
 $string['statusinactive'] = 'Inactive';
 $string['statusneverstarted'] = 'Not started';
 $string['stillshaky'] = 'Still shaky';

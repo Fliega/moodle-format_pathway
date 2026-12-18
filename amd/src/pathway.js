@@ -17,8 +17,8 @@
  * Interactions for the Pathway course format: spaced reviews and the study plan.
  *
  * @module     format_pathway/pathway
- * @author     Fliega (https://github.com/Fliega)
- * @copyright  2026 Fliega
+ * @author     Fliega
+ * @copyright  2026 Fliega {@link https://github.com/Fliega}
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 

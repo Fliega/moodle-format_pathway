@@ -29,8 +29,8 @@ require_once($CFG->libdir . '/formslib.php');
  * Custom data: badges (id => name of the active course badges) and map (achievement key => badge id).
  *
  * @package    format_pathway
- * @author     Fliega (https://github.com/Fliega)
- * @copyright  2026 Fliega
+ * @author     Fliega
+ * @copyright  2026 Fliega {@link https://github.com/Fliega}
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class badgemap_form extends \moodleform {

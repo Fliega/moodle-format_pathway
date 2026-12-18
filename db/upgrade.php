@@ -18,8 +18,8 @@
  * Upgrade steps for the Pathway course format.
  *
  * @package    format_pathway
- * @author     Fliega (https://github.com/Fliega)
- * @copyright  2026 Fliega
+ * @author     Fliega
+ * @copyright  2026 Fliega {@link https://github.com/Fliega}
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
@@ -95,6 +95,17 @@ function xmldb_format_pathway_upgrade($oldversion) {
         }
 
         upgrade_plugin_savepoint(true, 2026120700, 'format', 'pathway');
+    }
+
+    if ($oldversion < 2026121801) {
+        // Earlier releases left Pathway rows behind when a course was deleted. Remove those orphans.
+        foreach (\format_pathway\local\cleanup::COURSE_TABLES as $tablename) {
+            $DB->delete_records_select(
+                $tablename,
+                'NOT EXISTS (SELECT 1 FROM {course} c WHERE c.id = {' . $tablename . '}.courseid)'
+            );
+        }
+        upgrade_plugin_savepoint(true, 2026121801, 'format', 'pathway');
     }
 
     return true;
