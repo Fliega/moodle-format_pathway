@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.0
+
+- Teacher dashboard: download the learner table and the weak spots by activity table as CSV, Excel, ODS or any other
+  data format enabled on the site. The group filter applies, and cells that start like a spreadsheet formula are
+  neutralised.
+
 ## 0.3.3
 
 - Badge bridge only issues badges that belong to the course, even if a stored link points elsewhere.

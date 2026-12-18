@@ -26,7 +26,7 @@
 defined('MOODLE_INTERNAL') || die();
 
 $plugin->component = 'format_pathway';
-$plugin->version = 2026121802;
+$plugin->version = 2026121803;
 $plugin->requires = 2025041400;
 $plugin->maturity = MATURITY_ALPHA;
-$plugin->release = '0.3.3';
+$plugin->release = '0.4.0';

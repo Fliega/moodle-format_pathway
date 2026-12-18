@@ -86,6 +86,8 @@ Feature: The pathway map shows progress, rewards and weak spots
     Then I should see "Weak spots by activity"
     And I should see "Page one"
     And I should see "Sam Learner"
+    And I should see "Download learners"
+    And I should see "Download weak spots by activity"
 
   @javascript
   Scenario: A team challenge appears on the learner trail

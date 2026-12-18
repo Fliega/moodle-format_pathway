@@ -67,7 +67,8 @@ XP. Weak spots never block progress, so one bad quiz doesn't lock anyone out.
 
 **Dashboard.** Headline numbers (learners, weak spots, reviews due, inactive for 7+ days, XP this week), a list of the
 activities the class struggles with most (failed, low grade, marked by the learner, due now), and a learner table that
-puts the people who need attention at the top. You can filter by group.
+puts the people who need attention at the top. You can filter by group, and download both tables as CSV, Excel or
+any other format your site has enabled.
 
 **Challenges.** Give it a name, a start and end time and a class XP goal. Learners see a shared progress bar on the trail
 and in the app. A challenge that starts later shows up for learners when it begins.
@@ -109,14 +110,13 @@ manual criteria, then link it on the teacher dashboard.
 
 ## Status
 
-This is alpha software. PHPUnit and Behat run on every change against Moodle 5.0 to 5.3, but the Moodle App tab still
-needs to be tried in the real app. If something breaks, please open an issue.
+Pathway map is in alpha, so features and settings can still change between releases. Ideas and bug reports are welcome
+in the issue tracker.
 
 Use at your own risk.
 
 ## Ideas for later
 
-- CSV export of the dashboard
 - A daily or weekly digest of reviews due
 - XP multipliers for challenges
 - The trail inside the Moodle App, not just the overview tab
