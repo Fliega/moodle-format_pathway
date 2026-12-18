@@ -1,0 +1,100 @@
+name: Release
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    types: [closed]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: read
+
+jobs:
+  release:
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check out repository code
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+
+      - name: Read version
+        id: version
+        run: |
+          release=$(sed -n "s/^\$plugin->release = '\(.*\)';/\1/p" version.php)
+          component=$(sed -n "s/^\$plugin->component = '\(.*\)';/\1/p" version.php)
+          if [ -z "$release" ] || [ -z "$component" ]; then
+            echo "Could not read release or component from version.php" >&2
+            exit 1
+          fi
+          echo "release=$release" >> "$GITHUB_OUTPUT"
+          echo "component=$component" >> "$GITHUB_OUTPUT"
+          echo "plugin=${component#*_}" >> "$GITHUB_OUTPUT"
+          if git rev-parse -q --verify "refs/tags/v$release" >/dev/null; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Build installable zip
+        if: steps.version.outputs.exists == 'false'
+        run: |
+          mkdir -p dist/${{ steps.version.outputs.plugin }}
+          git archive HEAD | tar -x -C dist/${{ steps.version.outputs.plugin }}
+          rm -rf dist/${{ steps.version.outputs.plugin }}/.github dist/${{ steps.version.outputs.plugin }}/.gitattributes
+          cd dist
+          zip -qrX "${{ steps.version.outputs.component }}-v${{ steps.version.outputs.release }}.zip" "${{ steps.version.outputs.plugin }}"
+
+      - name: Extract release notes
+        if: steps.version.outputs.exists == 'false'
+        run: |
+          awk -v ver="${{ steps.version.outputs.release }}" '
+            $0 == "## " ver { found = 1; next }
+            found && /^## / { exit }
+            found { print }
+          ' CHANGES.md > dist/notes.md
+          if [ ! -s dist/notes.md ]; then
+            echo "Release ${{ steps.version.outputs.release }}." > dist/notes.md
+          fi
+
+      - name: Tag and publish release
+        if: steps.version.outputs.exists == 'false'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name "Fliega"
+          git config user.email "369595715+Fliega@users.noreply.github.com"
+          tag="v${{ steps.version.outputs.release }}"
+          git tag -a "$tag" -m "Release ${{ steps.version.outputs.release }}"
+          git push origin "$tag"
+          gh release create "$tag" \
+            "dist/${{ steps.version.outputs.component }}-v${{ steps.version.outputs.release }}.zip" \
+            --title "$tag" \
+            --notes-file dist/notes.md
+
+  cleanup-branches:
+    if: github.event_name != 'pull_request' || github.event.pull_request.merged == true
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Delete branches of merged pull requests
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          gh pr list --repo "$REPO" --state merged --limit 100 \
+            --json headRefName,headRepositoryOwner \
+            --jq ".[] | select(.headRepositoryOwner.login == \"${GITHUB_REPOSITORY_OWNER}\") | .headRefName" \
+            | sort -u | while read -r branch; do
+              if [ "$branch" = "main" ]; then
+                continue
+              fi
+              if [ -n "$(gh pr list --repo "$REPO" --state open --head "$branch" --json number --jq '.[].number')" ]; then
+                continue
+              fi
+              if gh api "repos/$REPO/branches/$branch" >/dev/null 2>&1; then
+                gh api -X DELETE "repos/$REPO/git/refs/heads/$branch" && echo "Deleted $branch"
+              fi
+            done

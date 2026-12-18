@@ -8,6 +8,8 @@
 - Teacher dashboard says "1 review due" instead of "1 reviews due".
 - JavaScript rebuilt with Moodle's Grunt build.
 - README and guide rewritten.
+- GitHub Actions: moodle-plugin-ci on Moodle 5.0 to 5.3, and a release workflow that tags, publishes and cleans up merged branches.
+- Fixed a stylelint error in styles.css and two Behat steps that clicked a hidden link.
 
 ## 0.3.1
 
