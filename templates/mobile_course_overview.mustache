@@ -33,7 +33,7 @@
         "hasearnedbadges": true,
         "earnedbadges": [{"name": "First step", "earneddate": "5/12/26"}],
         "haschallenge": true,
-        "challenge": {"name": "Sprint week", "goalxp": 500, "totalxp": 240, "goalpct": 48}
+        "challenge": {"name": "Sprint week", "goalxp": 500, "totalxp": 240, "goalpct": 48, "hasboost": true, "boost": "2x"}
     }
 }}
 {{#ispathway}}
@@ -76,6 +76,7 @@
         <ion-label>
             <h3>{{{name}}}</h3>
             <p>{{#str}} challengeprogress, format_pathway, { "xp": {{totalxp}}, "goal": {{goalxp}} } {{/str}}</p>
+            {{#hasboost}}<p>{{#str}} challengeboost, format_pathway, {{boost}} {{/str}}</p>{{/hasboost}}
         </ion-label>
     </ion-item>
     {{/challenge}}

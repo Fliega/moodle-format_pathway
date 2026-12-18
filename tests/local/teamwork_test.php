@@ -98,6 +98,107 @@ final class teamwork_test extends \advanced_testcase {
     }
 
     /**
+     * Multipliers outside the allowed list are rejected.
+     */
+    public function test_invalid_multiplier(): void {
+        $this->resetAfterTest();
+        [$course] = $this->create_setup();
+        $this->expectException(\moodle_exception::class);
+        (new teamwork($course))->create_challenge('Sprint', time(), time() + DAYSECS, 100, 1000);
+    }
+
+    /**
+     * Bonus XP is rounded and only added above 1x.
+     *
+     * @dataProvider bonus_provider
+     * @param int $xp Base XP.
+     * @param int $multiplier Multiplier in percent.
+     * @param int $expected Expected bonus.
+     */
+    public function test_bonus_for(int $xp, int $multiplier, int $expected): void {
+        $this->assertSame($expected, teamwork::bonus_for($xp, $multiplier));
+    }
+
+    /**
+     * Data for test_bonus_for.
+     *
+     * @return array
+     */
+    public static function bonus_provider(): array {
+        return [
+            'no boost' => [15, 100, 0],
+            'double' => [15, 200, 15],
+            'one and a half rounds up' => [5, 150, 3],
+            'triple' => [25, 300, 50],
+            'no xp' => [0, 300, 0],
+        ];
+    }
+
+    /**
+     * The highest multiplier of the running challenges applies, only inside their windows.
+     */
+    public function test_active_multiplier(): void {
+        $this->resetAfterTest();
+        [$course] = $this->create_setup();
+        $teamwork = new teamwork($course);
+        $now = time();
+        $this->assertSame(100, $teamwork->get_active_multiplier());
+
+        $teamwork->create_challenge('Past', $now - 3 * DAYSECS, $now - DAYSECS, 100, 300);
+        $teamwork->create_challenge('Plain', $now - DAYSECS, $now + DAYSECS, 100);
+        $this->assertSame(100, $teamwork->get_active_multiplier());
+
+        $teamwork->create_challenge('Boost', $now - DAYSECS, $now + DAYSECS, 100, 150);
+        $teamwork->create_challenge('Big boost', $now - HOURSECS, $now + HOURSECS, 100, 200);
+        $this->assertSame(200, $teamwork->get_active_multiplier());
+        $this->assertSame(150, $teamwork->get_active_multiplier($now + 2 * HOURSECS));
+        $this->assertSame(300, $teamwork->get_active_multiplier($now - 2 * DAYSECS));
+
+        $list = $teamwork->get_challenge_list();
+        $byname = array_combine(array_column($list, 'name'), $list);
+        $this->assertTrue($byname['Big boost']['hasboost']);
+        $this->assertSame('2x', $byname['Big boost']['boost']);
+        $this->assertSame('1.5x', $byname['Boost']['boost']);
+        $this->assertFalse($byname['Plain']['hasboost']);
+    }
+
+    /**
+     * XP earned during a boosted challenge carries the bonus, which counts towards the goal
+     * but not towards the Perfectionist achievement.
+     */
+    public function test_boosted_xp(): void {
+        global $DB;
+        $this->resetAfterTest();
+        [$course, $learners, , $cmid] = $this->create_setup();
+        $teamwork = new teamwork($course);
+        $now = time();
+        $teamwork->create_challenge('Double week', $now - DAYSECS, $now + DAYSECS, 100, 200);
+
+        $manager = new manager($course, (int) $learners['a']->id);
+        $this->assertSame(30, $manager->award_xp($cmid, 15, 'completion'));
+        $this->assertSame(10, $manager->award_xp(0, 5, 'review'));
+        $this->assertSame(0, $manager->award_xp($cmid, 0, 'mastered'));
+
+        $key = ['courseid' => $course->id, 'userid' => $learners['a']->id];
+        $completion = $DB->get_record('format_pathway_xp', $key + ['reason' => 'completion'], '*', MUST_EXIST);
+        $this->assertEquals(30, $completion->xp);
+        $this->assertEquals(15, $completion->bonusxp);
+        $mastered = $DB->get_record('format_pathway_xp', $key + ['reason' => 'mastered'], '*', MUST_EXIST);
+        $this->assertEquals(0, $mastered->bonusxp);
+
+        $progress = $teamwork->get_active_view((int) $learners['a']->id);
+        $this->assertSame(40, $progress['totalxp']);
+        $this->assertTrue($progress['hasboost']);
+
+        // A boosted 15 XP completion reaches 30 XP but is not a perfect score.
+        $path = $manager->get_path();
+        $this->assertSame(0, $manager->get_stats($path)['perfect']);
+        $other = new manager($course, (int) $learners['b']->id);
+        $other->award_xp($cmid, engine::XP_PERFECT, 'completion');
+        $this->assertSame(1, $other->get_stats($path)['perfect']);
+    }
+
+    /**
      * Only a running challenge is active.
      */
     public function test_active_challenge(): void {

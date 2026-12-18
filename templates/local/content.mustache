@@ -88,6 +88,7 @@
         "haschallenge": true,
         "challenge": {
             "name": "Sprint week", "goalxp": 500, "totalxp": 240, "goalpct": 48, "goalreached": false,
+            "hasboost": true, "boost": "2x",
             "endsdate": "12/12/26", "hasteams": true,
             "teams": [
                 {"rank": 1, "name": "Team Otter", "xp": 150, "members": 3, "ismine": true},
@@ -214,6 +215,9 @@
     <section class="pathway-card pathway-challenge" aria-labelledby="pathway-challenge-title">
         <h3 id="pathway-challenge-title">{{#str}} challenge, format_pathway {{/str}}: {{{name}}}</h3>
         <p class="text-body-secondary">{{#str}} challengeends, format_pathway, {{endsdate}} {{/str}}</p>
+        {{#hasboost}}
+        <p class="pathway-boost"><span class="badge text-bg-warning"><i class="icon fa fa-bolt me-1" aria-hidden="true"></i>{{#str}} challengeboost, format_pathway, {{boost}} {{/str}}</span></p>
+        {{/hasboost}}
         <div class="progress pathway-bar">
             <div class="progress-bar" role="progressbar" style="width: {{goalpct}}%" aria-valuenow="{{goalpct}}" aria-valuemin="0" aria-valuemax="100"></div>
         </div>

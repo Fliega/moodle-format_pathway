@@ -89,6 +89,7 @@ class restore_format_pathway_plugin extends restore_format_plugin {
             'timestart' => $this->apply_date_offset($data->timestart),
             'timeend' => $this->apply_date_offset($data->timeend),
             'goalxp' => (int) $data->goalxp,
+            'multiplier' => (int) ($data->multiplier ?? 100),
             'timecreated' => (int) $data->timecreated,
         ]);
     }
@@ -270,6 +271,7 @@ class restore_format_pathway_plugin extends restore_format_plugin {
         }
         $DB->insert_record('format_pathway_xp', (object) ($record + [
             'xp' => (int) $data->xp,
+            'bonusxp' => (int) ($data->bonusxp ?? 0),
             'timecreated' => (int) $data->timecreated,
         ]));
     }

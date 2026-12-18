@@ -99,6 +99,7 @@ teachers and managers have by default.
    | Challenge name | Shown to learners, up to 100 characters. |
    | Starts / Ends | The time window. Only XP earned inside it counts, and the end must be after the start. |
    | Class XP goal | The XP the whole class must reach together, at least 1. |
+   | XP multiplier | None, 1.5x, 2x or 3x. Every XP award inside the window is boosted, so 15 XP becomes 30 XP at 2x. |
 
 4. Click **Create challenge**. While the window is open, every learner sees a "Team challenge" card on their trail and in the
    Moodle App tab, with a shared progress bar toward the goal.
@@ -108,7 +109,11 @@ Good to know:
 - **Teams.** If the course has Moodle groups, each group becomes a team and learners also see team standings (rank, members and
   total XP per group). Without groups it is a purely cooperative class goal. Create groups under Participants > Groups.
 - **Schedule ahead.** A challenge starting in the future is listed as Upcoming and appears to learners when it begins.
-- **Overlap.** If several challenges are running, learners see the one ending soonest.
+- **Overlap.** If several challenges are running, learners see the one ending soonest. The highest multiplier of all running
+  challenges applies, boosts never stack.
+- **Multipliers and achievements.** The bonus counts for levels, the leaderboard and the challenge goal. The Perfectionist
+  achievement still looks at the base XP, so a boosted 15 XP completion does not count as a perfect score. Each XP entry
+  keeps its bonus separately, and backups carry it along.
 - **Privacy.** Learners only see class and group totals, never other learners' individual XP.
 - **Deleting.** Use **Delete** next to a challenge on the dashboard. Earned XP is not affected.
 - **Picking a goal.** A rough guide: learners earn 10 to 25 XP per activity, so goal = learners x activities you expect them to
