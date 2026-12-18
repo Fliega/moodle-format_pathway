@@ -126,7 +126,7 @@ Use at your own risk.
 ## More
 
 - [Full guide](docs/GUIDE.md) (teacher guide, challenges, badges, permissions)
-- [Changelog](CHANGES.md)
+- [Changelog](CHANGELOG.md)
 - [Contributing](CONTRIBUTING.md) and [security policy](SECURITY.md)
 
 ## Author and license

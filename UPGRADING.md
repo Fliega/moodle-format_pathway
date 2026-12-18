@@ -1,0 +1,21 @@
+# Upgrading
+
+Notes for site administrators and developers. Moodle runs the database upgrade steps automatically.
+
+## 0.6.0
+
+- New field `format_pathway_challenge.multiplier` (XP multiplier in percent, 100 means none). Existing challenges get 100.
+- New field `format_pathway_xp.bonusxp` (part of `xp` added by a multiplier). `xp` stays the total, so existing SUM
+  queries keep working. Existing rows get 0.
+- `teamwork::create_challenge()` takes an optional fifth argument `$multiplier`, one of `teamwork::MULTIPLIERS`.
+- `manager::award_xp()` now returns the awarded XP including any bonus.
+- Backups made with earlier versions restore with no multiplier and no bonus.
+
+## 0.5.0
+
+- New message provider `reviewdigest` and a daily scheduled task `send_review_digests`.
+- New course format option `reviewdigest`.
+
+## 0.3.2
+
+- Upgrade step 2026121801 removes Pathway rows left behind by deleted courses.
