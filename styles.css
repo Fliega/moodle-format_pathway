@@ -213,11 +213,25 @@
     transform: translateX(calc((var(--shift, 0) - 2) * var(--pathway-shift)));
 }
 
-.format-pathway .pos-0 { --shift: 0; }
-.format-pathway .pos-1 { --shift: 1; }
-.format-pathway .pos-2 { --shift: 2; }
-.format-pathway .pos-3 { --shift: 3; }
-.format-pathway .pos-4 { --shift: 4; }
+.format-pathway .pos-0 {
+    --shift: 0;
+}
+
+.format-pathway .pos-1 {
+    --shift: 1;
+}
+
+.format-pathway .pos-2 {
+    --shift: 2;
+}
+
+.format-pathway .pos-3 {
+    --shift: 3;
+}
+
+.format-pathway .pos-4 {
+    --shift: 4;
+}
 
 .format-pathway .pathway-node-btn {
     display: flex;

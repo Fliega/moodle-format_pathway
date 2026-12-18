@@ -82,7 +82,7 @@ Feature: The pathway map shows progress, rewards and weak spots
     And I should see "Added to your weak spots"
     And I log out
     When I am on the "C1" "course" page logged in as "teacher1"
-    And I follow "Teacher dashboard"
+    And I click on "Teacher dashboard" "link" in the "region-main" "region"
     Then I should see "Weak spots by activity"
     And I should see "Page one"
     And I should see "Sam Learner"
@@ -90,7 +90,7 @@ Feature: The pathway map shows progress, rewards and weak spots
   @javascript
   Scenario: A team challenge appears on the learner trail
     Given I am on the "C1" "course" page logged in as "teacher1"
-    And I follow "Teacher dashboard"
+    And I click on "Teacher dashboard" "link" in the "region-main" "region"
     When I set the field "Challenge name" to "Sprint week"
     And I set the field "Class XP goal" to "300"
     And I press "Create challenge"
