@@ -35,7 +35,8 @@ use core_privacy\local\request\writer;
 class provider implements
     \core_privacy\local\metadata\provider,
     \core_privacy\local\request\core_userlist_provider,
-    \core_privacy\local\request\plugin\provider {
+    \core_privacy\local\request\plugin\provider,
+    \core_privacy\local\request\user_preference_provider {
     /** @var string[] Tables holding user data, all keyed by courseid and userid. */
     private const TABLES = [
         'format_pathway_xp', 'format_pathway_review', 'format_pathway_plan', 'format_pathway_badge', 'format_pathway_board',
@@ -84,6 +85,8 @@ class provider implements
             'nickname' => 'privacy:metadata:board:nickname',
             'timecreated' => 'privacy:metadata:board:timecreated',
         ], 'privacy:metadata:board');
+        $collection->add_user_preference(\format_pathway\local\digest::PREFERENCE, 'privacy:metadata:preference:digestsent');
+        $collection->add_subsystem_link('core_message', [], 'privacy:metadata:core_message');
         return $collection;
     }
 
@@ -225,6 +228,23 @@ class provider implements
                 $table,
                 "courseid = :courseid AND userid $insql",
                 ['courseid' => $context->instanceid] + $inparams
+            );
+        }
+    }
+
+    /**
+     * Exports the user's preferences.
+     *
+     * @param int $userid The user.
+     */
+    public static function export_user_preferences(int $userid): void {
+        $sent = get_user_preferences(\format_pathway\local\digest::PREFERENCE, null, $userid);
+        if ($sent !== null) {
+            writer::export_user_preference(
+                'format_pathway',
+                \format_pathway\local\digest::PREFERENCE,
+                transform::datetime((int) $sent),
+                get_string('privacy:metadata:preference:digestsent', 'format_pathway')
             );
         }
     }

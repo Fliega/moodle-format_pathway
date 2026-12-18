@@ -58,11 +58,25 @@ final class provider_test extends provider_testcase {
     }
 
     /**
-     * Metadata lists every table.
+     * Metadata lists every table, the reminder preference and the messaging link.
      */
     public function test_get_metadata(): void {
         $items = provider::get_metadata(new collection('format_pathway'))->get_collection();
-        $this->assertCount(5, $items);
+        $this->assertCount(7, $items);
+    }
+
+    /**
+     * The time of the last review reminder is exported with the user's preferences.
+     */
+    public function test_export_user_preferences(): void {
+        $this->resetAfterTest();
+        $user = $this->getDataGenerator()->create_user();
+        set_user_preference(\format_pathway\local\digest::PREFERENCE, 1765000000, $user->id);
+
+        provider::export_user_preferences((int) $user->id);
+
+        $prefs = writer::with_context(\context_system::instance())->get_user_preferences('format_pathway');
+        $this->assertObjectHasProperty(\format_pathway\local\digest::PREFERENCE, $prefs);
     }
 
     /**
