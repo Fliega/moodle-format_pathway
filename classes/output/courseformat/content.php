@@ -25,8 +25,8 @@ use renderer_base;
  * Course content widget. Students see the pathway; editors see the standard editing UI.
  *
  * @package    format_pathway
- * @author     Fliega (https://github.com/Fliega)
- * @copyright  2026 Fliega
+ * @author     Fliega
+ * @copyright  2026 Fliega {@link https://github.com/Fliega}
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class content extends content_base {

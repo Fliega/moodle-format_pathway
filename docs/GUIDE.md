@@ -1,8 +1,8 @@
 # Pathway map (format_pathway)
 
-A Moodle course format that turns a course into a Duolingo-style learning trail.
-Units become banners, completion-tracked activities become nodes on a winding path, and learners get
-XP, levels, streaks, badges, an opt-in leaderboard, spaced-repetition weak spots and a study plan.
+A course format that lays a Moodle course out as a trail. Each unit gets a banner, each activity with completion
+tracking is a stop on the path, and learners earn XP, levels, streaks and badges. There is also an opt-in leaderboard,
+a review queue for weak spots and a study plan.
 
 ## Features
 
@@ -67,7 +67,7 @@ works the same with or without the bridge.
 ### Moodle App
 
 The tab uses Moodle's mobile add-on mechanism (`db/mobile.php`, `classes/output/mobile.php`,
-`templates/mobile_course_overview.mustache`) and the existing web services, which are now enabled for the official mobile
+`templates/mobile_course_overview.mustache`) and the plugin's web services, which are also enabled for the official mobile
 service. The course itself still opens in the app's standard section view; the trail is a web experience.
 Make sure the "Moodle app web service" is enabled on your site.
 
@@ -134,32 +134,25 @@ Moodle 5.0 or later (Bootstrap 5), PHP 8.2 or later. Activity completion must be
 2. Run the upgrade (Site administration > Notifications).
 3. In a course, set Course format to "Pathway map".
 
-Upgrading from 0.1.0 creates the badge and leaderboard tables automatically.
+Upgrades from older versions create any missing tables automatically.
 
-## The compiled JavaScript
+## Building the JavaScript
 
-`amd/build/pathway.min.js` is included and loads as is. It was produced with esbuild and wrapped in Moodle's AMD format,
-not by Moodle's own Grunt pipeline, so it will not be byte-identical to what `grunt amd` generates and Moodle CI's
-"grunt" step may report a difference. Regenerate it once from your Moodle root and commit the result:
+The compiled files in `amd/build` are included. If you change `amd/src/pathway.js`, rebuild from your Moodle root:
 
 ```
-npm install
 npx grunt amd --root=course/format/pathway
 ```
 
-The source map shipped here is a placeholder; Grunt replaces it with a real one.
+## Tests
 
-## Tests and quality tooling
+- **PHPUnit** (`tests/`): rules engine, manager and observer, web services, privacy provider, backup and restore,
+  and course deletion. Run them with `vendor/bin/phpunit --testsuite format_pathway_testsuite`.
+- **Behat** (`tests/behat/pathway.feature`): empty trail, XP and a badge after completing an activity, mark for review
+  and practise, joining the leaderboard, teachers turning the leaderboard off, the teacher dashboard, and creating a
+  team challenge.
 
-- **PHPUnit** (`tests/`): rules engine, manager and observer, web services, privacy provider.
-- **Behat** (`tests/behat/pathway.feature`): empty trail, XP and badge after completing an activity, mark for review and
-  practise, joining the leaderboard, teachers disabling the leaderboard, the teacher dashboard, and creating a team challenge.
-  The Moodle App tab and the actual issuing of a Moodle badge are not covered by automated tests and need a manual check.
-- **CI**: `.github/workflows/ci.yml` runs [moodle-plugin-ci](https://moodlehq.github.io/moodle-plugin-ci/) on Moodle 5.0 and
-  5.1: phplint, phpmd, phpcs (moodle standard), phpdoc, validate, savepoints, mustache, grunt, PHPUnit and Behat.
-
-These tests were written without access to a running Moodle, so run them once and expect to adjust a selector or a
-line of code here and there, especially in the Behat steps.
+The Moodle App tab and the issuing of real Moodle badges are not covered by automated tests yet, so check those by hand.
 
 ## Privacy
 
@@ -167,16 +160,23 @@ Stored per learner and course: XP ledger, weak spot queue, study plan, badges an
 Challenges and the badge bridge hold course settings only, no personal data. Team standings show group totals, never
 individual learners' XP; the teacher dashboard shows individuals to users with the dashboard capability.
 All of it is declared in the privacy provider and covered by export and deletion. Leaderboard members only ever see
-other members' nickname (or name) and XP.
+other members' nickname (or name) and XP. When a course is deleted, all of its Pathway data goes with it.
 
-## Ideas for next steps
+## Backup and restore
 
-A full Moodle App course format with the trail, CSV export of the dashboard, scheduled digests of due reviews,
-and challenge XP multipliers.
+Course backups always include team challenges and the badge links. With user data, they also include XP, weak spots,
+study plans, earned achievements and leaderboard membership. XP and weak spots that belong to an activity are restored
+against the new copy of that activity. A badge link is kept only if the linked course badge was restored too.
+When restoring into an existing course, a learner's existing plan, leaderboard entry or achievement is left as it is.
+
+## Ideas for later
+
+CSV export of the dashboard, a digest of reviews due, XP multipliers for challenges, and the full trail inside the
+Moodle App.
 
 ## Author and copyright
 
-Copyright 2026 [Fliega](https://github.com/Fliega).
+Written by [Fliega](https://github.com/Fliega). Copyright 2026 Fliega.
 
 ## License
 

@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.3.2
+
+- Deleting a course now removes its Pathway data, also when the course was switched to another format first.
+  Restoring a backup with "delete existing contents" clears it too.
+- Upgrade step that removes Pathway rows left behind by courses deleted with earlier versions.
+- Teacher dashboard says "1 review due" instead of "1 reviews due".
+- JavaScript rebuilt with Moodle's Grunt build.
+- README and guide rewritten.
+
+## 0.3.1
+
+- Backup and restore support (`backup/moodle2`). Team challenges and the badge map are always included;
+  XP, weak spots, study plans, earned achievements and leaderboard membership are included with user data.
+  Activity-linked XP and weak spots follow the restored activity, and the badge map follows the restored course badge.
+- PHPUnit coverage for backup and restore.
+- Author and copyright headers normalised to `@author Fliega` and `@copyright 2026 Fliega {@link https://github.com/Fliega}`.
+
 ## 0.3.0
 
 - Class-wide teacher dashboard: weak spots by activity, learners needing attention, group filter.

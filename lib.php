@@ -18,8 +18,8 @@
  * Course format library for the Pathway course format.
  *
  * @package    format_pathway
- * @author     Fliega (https://github.com/Fliega)
- * @copyright  2026 Fliega
+ * @author     Fliega
+ * @copyright  2026 Fliega {@link https://github.com/Fliega}
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
@@ -31,8 +31,8 @@ require_once($CFG->dirroot . '/course/format/lib.php');
  * Pathway course format: sections become units on a winding, game-like trail.
  *
  * @package    format_pathway
- * @author     Fliega (https://github.com/Fliega)
- * @copyright  2026 Fliega
+ * @author     Fliega
+ * @copyright  2026 Fliega {@link https://github.com/Fliega}
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class format_pathway extends core_courseformat\base {
@@ -120,6 +120,14 @@ class format_pathway extends core_courseformat\base {
             $url->set_anchor('section-' . $sectionno);
         }
         return $url;
+    }
+
+    /**
+     * Removes Pathway data when the course is deleted or its contents are reset by a restore.
+     */
+    public function delete_format_data() {
+        parent::delete_format_data();
+        \format_pathway\local\cleanup::delete_course_data((int) $this->get_courseid());
     }
 
     /**

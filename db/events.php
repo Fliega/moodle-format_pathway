@@ -18,8 +18,8 @@
  * Event observers for the Pathway course format.
  *
  * @package    format_pathway
- * @author     Fliega (https://github.com/Fliega)
- * @copyright  2026 Fliega
+ * @author     Fliega
+ * @copyright  2026 Fliega {@link https://github.com/Fliega}
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
@@ -33,5 +33,9 @@ $observers = [
     [
         'eventname' => '\core\event\course_module_deleted',
         'callback' => '\format_pathway\observer::module_deleted',
+    ],
+    [
+        'eventname' => '\core\event\course_deleted',
+        'callback' => '\format_pathway\observer::course_deleted',
     ],
 ];

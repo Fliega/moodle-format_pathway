@@ -16,16 +16,18 @@
 
 namespace format_pathway;
 
+use core\event\course_deleted;
 use core\event\course_module_completion_updated;
 use core\event\course_module_deleted;
+use format_pathway\local\cleanup;
 use format_pathway\local\manager;
 
 /**
  * Event observers that feed the game layer.
  *
  * @package    format_pathway
- * @author     Fliega (https://github.com/Fliega)
- * @copyright  2026 Fliega
+ * @author     Fliega
+ * @copyright  2026 Fliega {@link https://github.com/Fliega}
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class observer {
@@ -51,5 +53,14 @@ class observer {
     public static function module_deleted(course_module_deleted $event): void {
         global $DB;
         $DB->delete_records('format_pathway_review', ['cmid' => $event->objectid]);
+    }
+
+    /**
+     * Removes Pathway data of a deleted course, also when the course no longer uses this format.
+     *
+     * @param course_deleted $event The event.
+     */
+    public static function course_deleted(course_deleted $event): void {
+        cleanup::delete_course_data((int) $event->objectid);
     }
 }

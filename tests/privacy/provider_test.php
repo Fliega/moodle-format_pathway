@@ -29,8 +29,8 @@ use format_pathway\local\manager;
  *
  * @package    format_pathway
  * @category   test
- * @author     Fliega (https://github.com/Fliega)
- * @copyright  2026 Fliega
+ * @author     Fliega
+ * @copyright  2026 Fliega {@link https://github.com/Fliega}
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  * @covers     \format_pathway\privacy\provider
  */
