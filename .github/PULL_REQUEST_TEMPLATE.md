@@ -1,15 +1,16 @@
-## What this changes
+## Summary
 
-## Why
+## Linked issue
 
-## How I tested it
+Closes #
 
-- [ ] PHPUnit
-- [ ] Behat
-- [ ] Tried it by hand on Moodle version:
+## Moodle and PHP versions covered
 
 ## Checklist
 
-- [ ] `version.php` and `CHANGES.md` updated if this goes into a release
+- [ ] CI is green
+- [ ] `version.php` bumped if this goes into a release
+- [ ] `CHANGELOG.md` updated
+- [ ] `UPGRADING.md` updated for API or schema changes
+- [ ] New language strings added to `lang/en/format_pathway.php` in alphabetical order
 - [ ] `amd/build` rebuilt if `amd/src` changed
-- [ ] New language strings added in alphabetical order

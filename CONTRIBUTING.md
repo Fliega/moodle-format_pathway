@@ -15,10 +15,15 @@ make a big difference.
    `lang/en/format_pathway.php`, in alphabetical order.
 4. Add or update PHPUnit or Behat tests for what you changed.
 5. If you change `amd/src`, rebuild `amd/build` from your Moodle root with `npx grunt amd --root=course/format/pathway`.
-6. Open the pull request against `main` and describe what it changes and how you tested it.
+6. Update `CHANGELOG.md`, and `UPGRADING.md` if you change an API or the database.
+7. Open one pull request per change against `main`, with a descriptive title, and describe what it changes and how you
+   tested it.
+
+Only the repository owner merges pull requests (squash), once CI passes.
 
 GitHub Actions runs moodle-plugin-ci on every pull request (code style, PHPDoc, Mustache, Grunt, PHPUnit and Behat on
-Moodle 5.0 to 5.3). Please make sure it passes.
+Moodle 5.0 to 5.3 and Moodle main). Please make sure it passes; you can run the same checks locally with
+[moodle-plugin-ci](https://moodlehq.github.io/moodle-plugin-ci/).
 
 ## Running the tests locally
 
@@ -28,6 +33,10 @@ From your Moodle root, after setting up PHPUnit and Behat as described on moodle
 vendor/bin/phpunit --testsuite format_pathway_testsuite
 php admin/tool/behat/cli/run.php --tags=@format_pathway
 ```
+
+## Code of conduct
+
+Everyone taking part is expected to follow the [code of conduct](CODE_OF_CONDUCT.md).
 
 ## License
 
