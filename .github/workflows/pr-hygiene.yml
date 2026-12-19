@@ -35,10 +35,10 @@ jobs:
         with:
           script: |
             const patterns = [
-              /^.*(?:Generated|Created)\s+(?:by|with)\s+\[?[A-Za-z0-9 _-]+Code\]?.*$/gim,
-              /^.*Requested by\b.*(?:project thread|@[A-Za-z0-9_-]+).*$/gim,
-              /^.*https:\/\/[a-z0-9.-]+\.(?:ai|com)\/code\/.*$/gim,
-              /^.*(?:Co-Authored-By|[A-Za-z]+-Session):.*$/gim,
+              /^[^A-Za-z0-9\n]*Requested by\b.*(?:project thread|https?:\/\/).*$/gim,
+              /^[^A-Za-z0-9\n]*(?:Generated|Created)\s+(?:with|by)\s+\[?[A-Za-z]+\s*[A-Za-z0-9_-]*\]?.*$/gim,
+              /^.*https:\/\/[a-z0-9.-]+\.(?:ai|com)\/(?:code|project|chat)\/.*$/gim,
+              /^[-*_>\s]*(?:(?:[A-Za-z]+-)?(?:Session|Thread)|Co-Authored-By)\s*:.*$/gim,
             ];
 
             const clean = (text) => {
