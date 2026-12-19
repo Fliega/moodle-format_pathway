@@ -34,32 +34,24 @@ jobs:
         uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         with:
           script: |
-            // Whole-line rules. Each one is anchored to the start of the line, so ordinary
-            // prose such as "records created by cron" or "fixes session: timeout" is kept.
-            const lineRules = [
-              /^[^A-Za-z0-9\n]*Requested by\b.*(?:project thread|https?:\/\/).*$/gim,
-              /^[^A-Za-z0-9\n]*(?:Generated|Created)\s+(?:with|by)\s+\[?[A-Za-z]+(?:[ _-][A-Za-z0-9]+)?\]?(?:\([^)\n]*\))?[^A-Za-z0-9\n]*$/gim,
-              /^.*https:\/\/[a-z0-9.-]+\.ai\/(?:code|project|chat)\/.*$/gim,
-              /^[-*_>\s]*(?:(?:[A-Za-z]+-)?(?:Session|Thread)|Co-Authored-By)\s*:.*$/gim,
-            ];
-            // Hidden HTML comments are matched one at a time, so text between two comments survives.
-            const hiddenMarker = /generated|created|session|thread|co-authored/i;
+            const stripAttribution = (text) => (text || '')
+              .replace(/<!--[\s\S]*?(?:generated|created|session|thread|co-authored)[\s\S]*?-->/gi, '')
+              .replace(/^.*(?:requested by\b.*(?:project thread|https?:\/\/)).*$/gim, '')
+              .replace(/^.*(?:generated|created)\s+(?:with|by)\s+\[?[a-z0-9 _-]+\]?(?:\([^)]*\))?.*$/gim, '')
+              .replace(/^.*https:\/\/[a-z0-9.-]+\.(?:ai|com)\/(?:code|project|chat)\/.*$/gim, '')
+              .replace(/^.*(?:session|thread|co-authored-by)\s*:.*$/gim, '')
+              .replace(/\r\n/g, '\n')
+              .replace(/\n{3,}/g, '\n\n')
+              .replace(/(?:\n\s*(?:-{3,}|\*{3,}|_{3,})\s*)+\s*$/, '')
+              .trim();
 
-            const normalise = (text) => text.replace(/\r\n/g, '\n').trim();
-
+            // Returns null when nothing changed, so no API call is made.
             const clean = (text) => {
               if (!text) {
                 return null;
               }
-              let out = text.replace(/\r\n/g, '\n')
-                .replace(/<!--[\s\S]*?-->/g, (comment) => (hiddenMarker.test(comment) ? '' : comment));
-              for (const rule of lineRules) {
-                out = out.replace(rule, '');
-              }
-              out = out.replace(/\n{3,}/g, '\n\n')
-                .replace(/(?:\n\s*(?:-{3,}|\*{3,}|_{3,})\s*)+\s*$/, '')
-                .trim();
-              return out === normalise(text) ? null : out;
+              const out = stripAttribution(text);
+              return out === text.replace(/\r\n/g, '\n').trim() ? null : out;
             };
 
             const { owner, repo } = context.repo;
