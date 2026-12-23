@@ -25,9 +25,9 @@ a review queue for weak spots and a study plan.
   | Course cleared | You finish every activity in the course |
 
 - **Leaderboard (opt-in).** Ranks XP for the last 7 days and all time. Learners must join to see it and to appear on it,
-  and can pick a nickname instead of their real name. Teachers can switch it off per course (Course format settings).
+  and can pick a nickname instead of their real name. It lists enrolled people only, and with separate groups only your own groups. Teachers can switch it off per course (Course format settings).
 - **Weak spots.** Failed activities, and activities completed below the course threshold, enter a Leitner queue
-  (1, 3, 7, 14, 30 days). "Got it" moves an item up a box and earns XP, "Still shaky" resets it, and after the last box
+  (1, 3, 7, 14, 30 days). "Got it" moves an item up a box and earns XP (at most once a day per activity), "Still shaky" resets it, and after the last box
   it graduates.
 - **Review reminders.** A scheduled task ("Send review reminders", daily at 07:00 server time) sends each learner
   one message listing the weak spots due, grouped by course. Several courses go into one message, and nobody gets more
@@ -66,7 +66,8 @@ works the same with or without the bridge.
 ### Permissions
 
 - `format/pathway:viewdashboard` (teachers, editing teachers, managers) opens the dashboard.
-- `format/pathway:manage` (editing teachers, managers) creates and deletes challenges and edits the badge bridge.
+- `format/pathway:manage` (editing teachers, managers) creates and deletes challenges. Editing the badge bridge also needs
+  `moodle/badges:awardbadge`.
 
 ### Moodle App
 
@@ -107,7 +108,8 @@ teachers and managers have by default.
 Good to know:
 
 - **Teams.** If the course has Moodle groups, each group becomes a team and learners also see team standings (rank, members and
-  total XP per group). Without groups it is a purely cooperative class goal. Create groups under Participants > Groups.
+  total XP per group). Without groups it is a purely cooperative class goal. Hidden groups are left out, and with
+  separate groups learners only see their own team. Create groups under Participants > Groups.
 - **Schedule ahead.** A challenge starting in the future is listed as Upcoming and appears to learners when it begins.
 - **Overlap.** If several challenges are running, learners see the one ending soonest. The highest multiplier of all running
   challenges applies, boosts never stack.
@@ -126,6 +128,7 @@ Good to know:
 - **Weak spots by activity:** the activities most learners are struggling with, split into failed, low grade, marked by the
   learner, and due now. These are good candidates to revisit in class.
 - **Learners:** those needing attention come first. Use the group filter to focus on one group.
+  With separate groups, teachers who cannot access all groups only see learners of their own groups.
 - **Downloads:** below each table there is a download button for CSV, Excel, ODS and the other data formats enabled
   on your site. The download uses the group you have selected.
 

@@ -60,10 +60,12 @@ class toggle_review extends external_api {
         );
         [$course, $cm] = get_course_and_cm_from_cmid($cmid, null, $courseid);
         self::validate_context($cm->context);
+        $manager = new manager($course, (int) $USER->id);
+        $manager->require_participant();
         if (!$cm->uservisible) {
             throw new \moodle_exception('cannotflag', 'format_pathway');
         }
-        (new manager($course, (int) $USER->id))->set_review_flag($cmid, $flag);
+        $manager->set_review_flag($cmid, $flag);
         return ['flagged' => $flag];
     }
 

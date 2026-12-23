@@ -67,6 +67,20 @@ final class manager_test extends \advanced_testcase {
     }
 
     /**
+     * Lets time pass, so that the next review of the learner is due.
+     *
+     * @param \stdClass $learner The learner.
+     */
+    private function make_due(\stdClass $learner): void {
+        global $DB;
+        $DB->set_field('format_pathway_review', 'nextreview', time() - 1, ['userid' => $learner->id]);
+        $DB->execute(
+            'UPDATE {format_pathway_xp} SET timecreated = timecreated - :day WHERE userid = :userid',
+            ['day' => DAYSECS, 'userid' => $learner->id]
+        );
+    }
+
+    /**
      * Completing an activity awards XP exactly once, via the observer.
      */
     public function test_completion_awards_xp_once(): void {
@@ -116,13 +130,16 @@ final class manager_test extends \advanced_testcase {
         $this->assertSame(engine::XP_REVIEW, $result['xp']);
         $this->assertFalse($manager->get_review_items()[0]['isdue']);
 
+        $this->make_due($learner);
         $result = $manager->record_review_result($cmids[0], false);
         $this->assertSame(1, $result['box']);
         $this->assertSame(0, $result['xp']);
 
         for ($i = 0; $i < engine::MAX_BOX - 1; $i++) {
+            $this->make_due($learner);
             $manager->record_review_result($cmids[0], true);
         }
+        $this->make_due($learner);
         $result = $manager->record_review_result($cmids[0], true);
         $this->assertTrue($result['mastered']);
         $this->assertCount(0, $manager->get_review_items());
@@ -310,6 +327,7 @@ final class manager_test extends \advanced_testcase {
         $manager = new manager($course, (int) $learner->id);
         $manager->add_review($cmids[0]);
         for ($i = 0; $i < engine::MAX_BOX; $i++) {
+            $this->make_due($learner);
             $manager->record_review_result($cmids[0], true);
         }
         $this->assertTrue($DB->record_exists('format_pathway_badge', ['userid' => $learner->id, 'badgekey' => 'sharpmemory']));
@@ -370,5 +388,152 @@ final class manager_test extends \advanced_testcase {
         $this->assertFalse($manager->get_leaderboard()['enabled']);
         $this->expectException(\moodle_exception::class);
         $manager->set_board(true, 'Nope');
+    }
+
+    /**
+     * A review counts once per due date, and starting over with a fresh mark earns nothing extra.
+     */
+    public function test_review_xp_cannot_be_repeated(): void {
+        $this->resetAfterTest();
+        [$course, $learner, $cmids] = $this->create_course(1);
+        $manager = new manager($course, (int) $learner->id);
+        $manager->set_review_flag($cmids[0], true);
+        $this->assertSame(engine::XP_REVIEW, $manager->record_review_result($cmids[0], true)['xp']);
+        try {
+            $manager->record_review_result($cmids[0], true);
+            $this->fail('The review was counted twice.');
+        } catch (\moodle_exception $e) {
+            $this->assertSame('reviewnotdue', $e->errorcode);
+        }
+
+        $manager->set_review_flag($cmids[0], false);
+        $manager->set_review_flag($cmids[0], true);
+        $this->assertSame(0, $manager->record_review_result($cmids[0], true)['xp']);
+        $this->assertSame(engine::XP_REVIEW, $manager->get_summary()['xp']);
+
+        $this->make_due($learner);
+        $this->assertSame(engine::XP_REVIEW, $manager->record_review_result($cmids[0], true)['xp']);
+    }
+
+    /**
+     * Ways to hide a grade: table, value of its hidden field relative to now, and whether the learner can see the grade.
+     *
+     * @return array
+     */
+    public static function hidden_grade_provider(): array {
+        return [
+            'visible' => ['grade_grades', 0, true],
+            'hidden grade' => ['grade_grades', 1, false],
+            'grade hidden until tomorrow' => ['grade_grades', DAYSECS, false],
+            'grade hidden until yesterday' => ['grade_grades', -DAYSECS, true],
+            'hidden item' => ['grade_items', 1, false],
+            'item hidden until tomorrow' => ['grade_items', DAYSECS, false],
+        ];
+    }
+
+    /**
+     * XP and weak spots do not give away a grade the learner cannot see yet.
+     *
+     * @dataProvider hidden_grade_provider
+     * @param string $table Table with the hidden field.
+     * @param int $hidden 0, 1 or an offset in seconds from now.
+     * @param bool $visible Whether the learner can see the grade.
+     */
+    public function test_hidden_grades(string $table, int $hidden, bool $visible): void {
+        global $CFG, $DB;
+        require_once($CFG->dirroot . '/course/lib.php');
+        require_once($CFG->libdir . '/gradelib.php');
+        $this->resetAfterTest();
+        $generator = $this->getDataGenerator();
+        $course = $generator->create_course(['format' => 'pathway', 'enablecompletion' => 1]);
+        course_get_format($course)->update_course_format_options(['reviewthreshold' => 90]);
+        $learner = $generator->create_and_enrol($course, 'student');
+        $assign = $generator->create_module('assign', ['course' => $course->id, 'completion' => COMPLETION_TRACKING_MANUAL]);
+        $item = \grade_item::fetch(['courseid' => $course->id, 'itemmodule' => 'assign', 'iteminstance' => $assign->id]);
+        $item->update_final_grade($learner->id, 75);
+        $value = abs($hidden) > 1 ? time() + $hidden : $hidden;
+        $DB->set_field($table, 'hidden', $value, $table === 'grade_items' ? ['id' => $item->id] : ['itemid' => $item->id]);
+
+        $this->complete(get_course($course->id), $learner, (int) $assign->cmid);
+        $reasons = $DB->get_fieldset_select('format_pathway_review', 'reason', 'userid = ?', [$learner->id]);
+        $this->assertSame($visible ? ['lowgrade'] : [], $reasons);
+        $this->assertEquals(
+            engine::xp_for_completion($visible ? 75.0 : null),
+            $DB->get_field('format_pathway_xp', 'xp', ['userid' => $learner->id])
+        );
+    }
+
+    /**
+     * A target date in the far future is refused, and one stored earlier does not slow the page down.
+     */
+    public function test_plan_date_limit(): void {
+        global $DB;
+        $this->resetAfterTest();
+        [$course, $learner] = $this->create_course(1);
+        $manager = new manager($course, (int) $learner->id);
+        $manager->save_plan(time() + 100 * DAYSECS, 30);
+        try {
+            $manager->save_plan(time() + 20 * YEARSECS, 30);
+            $this->fail('The date was accepted.');
+        } catch (\moodle_exception $e) {
+            $this->assertSame('plantoofar', $e->errorcode);
+        }
+        $this->assertSame(101, $manager->get_plan_view($manager->get_path(), [])['daysleft']);
+
+        $DB->set_field('format_pathway_plan', 'targetdate', time() + 200000 * DAYSECS, ['userid' => $learner->id]);
+        $view = $manager->get_plan_view($manager->get_path(), []);
+        $this->assertCount(7, $view['days']);
+        $this->assertSame($view['daysleft'] - 7, $view['moredays']);
+    }
+
+    /**
+     * People who left the course are not on the leaderboard and do not see it.
+     */
+    public function test_leaderboard_needs_active_enrolment(): void {
+        $this->resetAfterTest();
+        [$course, $learner] = $this->create_course(1);
+        $generator = $this->getDataGenerator();
+        $gone = $generator->create_and_enrol($course, 'student');
+        $visitor = $generator->create_user();
+        foreach ([$learner, $gone, $visitor, guest_user()] as $user) {
+            (new manager($course, (int) $user->id))->set_board(true, 'User ' . $user->id);
+        }
+        $generator->enrol_user($gone->id, $course->id, 'student', 'manual', 0, 0, ENROL_USER_SUSPENDED);
+
+        $board = (new manager($course, (int) $learner->id))->get_leaderboard();
+        $this->assertSame(['User ' . $learner->id], array_column($board['alltime'], 'name'));
+        foreach ([$gone, $visitor, guest_user()] as $user) {
+            $board = (new manager($course, (int) $user->id))->get_leaderboard();
+            $this->assertFalse($board['joined']);
+            $this->assertSame([], $board['alltime']);
+        }
+    }
+
+    /**
+     * With separate groups the leaderboard stays inside the group.
+     */
+    public function test_leaderboard_separate_groups(): void {
+        global $DB;
+        $this->resetAfterTest();
+        [$course, $learner] = $this->create_course(1);
+        $generator = $this->getDataGenerator();
+        $mate = $generator->create_and_enrol($course, 'student');
+        $other = $generator->create_and_enrol($course, 'student');
+        $group = $generator->create_group(['courseid' => $course->id]);
+        foreach ([$learner, $mate] as $user) {
+            $generator->create_group_member(['groupid' => $group->id, 'userid' => $user->id]);
+        }
+        foreach ([$learner, $mate, $other] as $user) {
+            (new manager($course, (int) $user->id))->set_board(true, 'User ' . $user->id);
+        }
+        $DB->set_field('course', 'groupmode', SEPARATEGROUPS, ['id' => $course->id]);
+        $course = get_course($course->id);
+
+        $this->setUser($learner);
+        $names = array_column((new manager($course, (int) $learner->id))->get_leaderboard()['alltime'], 'name');
+        $this->assertEqualsCanonicalizing(['User ' . $learner->id, 'User ' . $mate->id], $names);
+        $this->setUser($other);
+        $names = array_column((new manager($course, (int) $other->id))->get_leaderboard()['alltime'], 'name');
+        $this->assertSame(['User ' . $other->id], $names);
     }
 }

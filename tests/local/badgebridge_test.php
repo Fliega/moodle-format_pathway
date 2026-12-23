@@ -131,4 +131,20 @@ final class badgebridge_test extends \advanced_testcase {
         $this->assertSame(0, (new badgebridge(get_course($course->id)))->issue((int) $learner->id, ['firststep']));
         $this->assertFalse($DB->record_exists('badge_issued', ['badgeid' => $badge->id]));
     }
+
+    /**
+     * Linking badges takes the permission to award them.
+     */
+    public function test_can_map(): void {
+        global $DB;
+        $this->resetAfterTest();
+        $course = $this->getDataGenerator()->create_course(['format' => 'pathway']);
+        $this->setUser($this->getDataGenerator()->create_and_enrol($course, 'editingteacher'));
+        $bridge = new badgebridge($course);
+        $this->assertTrue($bridge->can_map());
+
+        $roleid = $DB->get_field('role', 'id', ['shortname' => 'editingteacher'], MUST_EXIST);
+        assign_capability('moodle/badges:awardbadge', CAP_PROHIBIT, $roleid, \context_course::instance($course->id)->id, true);
+        $this->assertFalse($bridge->can_map());
+    }
 }

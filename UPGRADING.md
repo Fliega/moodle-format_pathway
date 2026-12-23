@@ -2,6 +2,14 @@
 
 Notes for site administrators and developers. Moodle runs the database upgrade steps automatically.
 
+## 0.6.1
+
+- Editing the badge links on the teacher dashboard needs `moodle/badges:awardbadge` in addition to `format/pathway:manage`.
+  Editing teachers and managers have it by default.
+- `manager::record_review_result()` throws `reviewnotdue` when the review is not due, and `manager::save_plan()` throws
+  `plantoofar` for dates more than 730 days ahead.
+- The web services throw `notparticipant` for users without an active enrolment.
+
 ## 0.6.0
 
 - New field `format_pathway_challenge.multiplier` (XP multiplier in percent, 100 means none). Existing challenges get 100.

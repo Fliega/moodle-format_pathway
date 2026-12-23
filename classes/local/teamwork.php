@@ -157,16 +157,18 @@ class teamwork {
             ['courseid' => $this->course->id] + $window
         );
 
+        $visible = array_keys($this->get_visible_groups($userid));
+        [$insql, $inparams] = $DB->get_in_or_equal($visible, SQL_PARAMS_NAMED, 'team', true, 0);
         $sql = "SELECT g.id, g.name, COALESCE(SUM(x.xp), 0) AS totalxp, COUNT(DISTINCT gm.userid) AS members
                   FROM {groups} g
                   JOIN {groups_members} gm ON gm.groupid = g.id
              LEFT JOIN {format_pathway_xp} x
                        ON x.userid = gm.userid AND x.courseid = g.courseid
                           AND x.timecreated >= :start AND x.timecreated <= :end
-                 WHERE g.courseid = :courseid
+                 WHERE g.courseid = :courseid AND g.id $insql
               GROUP BY g.id, g.name
               ORDER BY totalxp DESC, g.name ASC";
-        $groups = $DB->get_records_sql($sql, ['courseid' => $this->course->id] + $window);
+        $groups = $DB->get_records_sql($sql, ['courseid' => $this->course->id] + $window + $inparams);
 
         $mine = $DB->get_fieldset_sql(
             'SELECT g.id FROM {groups} g JOIN {groups_members} gm ON gm.groupid = g.id
@@ -208,6 +210,20 @@ class teamwork {
             'hasteams' => !empty($teams),
             'teams' => $teams,
         ];
+    }
+
+    /**
+     * The groups that compete as teams, as far as the viewer may know about them.
+     *
+     * Groups that are hidden or not meant for activities are left out. With separate groups, learners only see their own.
+     *
+     * @param int $userid The viewing learner, 0 for no particular one.
+     * @return stdClass[] Groups keyed by id.
+     */
+    private function get_visible_groups(int $userid): array {
+        $separate = $userid && (int) groups_get_course_groupmode($this->course) === SEPARATEGROUPS &&
+            !has_capability('moodle/site:accessallgroups', \context_course::instance($this->course->id), $userid);
+        return groups_get_all_groups($this->course->id, $separate ? $userid : 0, 0, 'g.*', false, true);
     }
 
     /**

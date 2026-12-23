@@ -22,6 +22,7 @@
     Example context (json):
     {
         "courseid": 2,
+        "isparticipant": true,
         "summary": {
             "xp": 135, "level": 2, "levelpercent": 23, "xptonext": 115, "streak": 3, "beststreak": 5,
             "hasstreak": true, "donetoday": true, "xptoday": 20, "goal": 30, "goalpct": 66, "goalreached": false
@@ -59,6 +60,7 @@
         "hasplan": true,
         "plantarget": "2026-12-20",
         "mindate": "2026-12-05",
+        "maxdate": "2028-12-03",
         "plan": {
             "targetdate": "Sunday, 20 December 2026", "daysleft": 16, "overdue": false, "hasdays": true,
             "today": {"lessons": 1, "reviews": 1, "hastasks": true},
@@ -273,6 +275,7 @@
     </details>
     {{/boardenabled}}
 
+    {{#isparticipant}}
     <details class="pathway-card pathway-plan" {{#hasplan}}open{{/hasplan}}>
         <summary><strong>{{#str}} studyplan, format_pathway {{/str}}</strong></summary>
         {{#plan}}
@@ -306,7 +309,7 @@
         <form class="pathway-plan-form" data-action="saveplan">
             <div class="pathway-field mb-2">
                 <label for="pathway-target">{{#str}} plantarget, format_pathway {{/str}}</label>
-                <input type="date" id="pathway-target" class="form-control" value="{{plantarget}}" min="{{mindate}}" required>
+                <input type="date" id="pathway-target" class="form-control" value="{{plantarget}}" min="{{mindate}}" max="{{maxdate}}" required>
             </div>
             <div class="pathway-field mb-2">
                 <label for="pathway-goal">{{#str}} plangoal, format_pathway {{/str}}</label>
@@ -318,6 +321,7 @@
             {{#hasplan}}<button type="button" class="btn btn-link" data-action="clearplan">{{#str}} planclear, format_pathway {{/str}}</button>{{/hasplan}}
         </form>
     </details>
+    {{/isparticipant}}
 
     <div class="pathway-units">
         {{#units}}

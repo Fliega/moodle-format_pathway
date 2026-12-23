@@ -25,6 +25,7 @@ namespace format_pathway\local;
  * @copyright  2026 Fliega {@link https://github.com/Fliega}
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  * @covers     \format_pathway\local\dashboard
+ * @covers     \format_pathway\local\export
  */
 final class dashboard_test extends \advanced_testcase {
     /**
@@ -107,5 +108,68 @@ final class dashboard_test extends \advanced_testcase {
         $this->assertSame(1, $hotspots[0]['learners']);
         $this->assertCount(1, $dashboard->get_learners((int) $group->id));
         $this->assertSame(0, $dashboard->get_all((int) $group->id)['summary']['xpweek']);
+    }
+
+    /**
+     * With separate groups a teacher only gets the groups they are in, on the page and in the downloads.
+     */
+    public function test_separate_groups(): void {
+        global $DB;
+        $this->resetAfterTest();
+        [$course, $learners] = $this->create_setup();
+        $generator = $this->getDataGenerator();
+        $DB->set_field('course', 'groupmode', SEPARATEGROUPS, ['id' => $course->id]);
+        $course = get_course($course->id);
+        $teacher = $generator->create_and_enrol($course, 'teacher');
+        $loner = $generator->create_and_enrol($course, 'teacher');
+        $editor = $generator->create_and_enrol($course, 'editingteacher');
+        $own = (int) $generator->create_group(['courseid' => $course->id])->id;
+        $other = (int) $generator->create_group(['courseid' => $course->id])->id;
+        foreach ([[$own, $teacher], [$own, $learners['b']], [$other, $learners['a']]] as [$groupid, $user]) {
+            $generator->create_group_member(['groupid' => $groupid, 'userid' => $user->id]);
+        }
+        $dashboard = new dashboard($course);
+        $export = new export($course);
+
+        $this->setUser($teacher);
+        $this->assertSame([$own], array_keys($dashboard->get_group_options()));
+        foreach ([0, $own, $other] as $requested) {
+            $groupid = $dashboard->get_visible_group($requested);
+            $this->assertSame($own, $groupid);
+            $this->assertSame(['Bob Learner'], array_column($dashboard->get_learners($groupid), 'name'));
+            $this->assertSame(['Bob Learner'], array_column($export->get_rows(export::LEARNERS, $groupid), 0));
+        }
+
+        $this->setUser($loner);
+        $groupid = $dashboard->get_visible_group($own);
+        $this->assertSame(dashboard::NO_GROUP, $groupid);
+        $all = $dashboard->get_all($groupid);
+        $this->assertSame([], $all['learners']);
+        $this->assertSame([], $all['hotspots']);
+        $this->assertSame(0, $all['summary']['xpweek']);
+        $this->assertSame([], $export->get_rows(export::HOTSPOTS, $groupid));
+
+        $this->setUser($editor);
+        $this->assertSame(0, $dashboard->get_visible_group(0));
+        $this->assertSame($other, $dashboard->get_visible_group($other));
+        $this->assertCount(3, $dashboard->get_learners(0));
+    }
+
+    /**
+     * Groups a teacher may not know about are not offered.
+     */
+    public function test_hidden_group(): void {
+        global $DB;
+        $this->resetAfterTest();
+        [$course] = $this->create_setup();
+        $generator = $this->getDataGenerator();
+        $hidden = (int) $generator->create_group(['courseid' => $course->id, 'visibility' => GROUPS_VISIBILITY_NONE])->id;
+        $teacher = $generator->create_and_enrol($course, 'teacher');
+        $roleid = $DB->get_field('role', 'id', ['shortname' => 'teacher'], MUST_EXIST);
+        $context = \context_course::instance($course->id);
+        assign_capability('moodle/course:viewhiddengroups', CAP_PROHIBIT, $roleid, $context->id, true);
+        $this->setUser($teacher);
+        $this->assertSame([0], array_keys((new dashboard($course))->get_group_options()));
+        $this->assertSame(0, (new dashboard($course))->get_visible_group($hidden));
     }
 }

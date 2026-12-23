@@ -28,6 +28,9 @@ use stdClass;
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class manager {
+    /** @var int How many days ahead the target date of a study plan may be. */
+    public const MAX_PLAN_DAYS = 730;
+
     /** @var stdClass The course. */
     private stdClass $course;
 
@@ -43,6 +46,25 @@ class manager {
     public function __construct(stdClass $course, int $userid) {
         $this->course = $course;
         $this->userid = $userid;
+    }
+
+    /**
+     * Whether the user takes part in the course: a real account with an active enrolment.
+     *
+     * @return bool
+     */
+    public function is_participant(): bool {
+        return !isguestuser($this->userid) &&
+            is_enrolled(\context_course::instance($this->course->id), $this->userid, '', true);
+    }
+
+    /**
+     * Stops visitors: guests and people without an active enrolment have no progress of their own.
+     */
+    public function require_participant(): void {
+        if (!$this->is_participant()) {
+            throw new \moodle_exception('notparticipant', 'format_pathway');
+        }
     }
 
     /**
@@ -69,6 +91,15 @@ class manager {
      */
     public function get_today(): string {
         return $this->day_of(time());
+    }
+
+    /**
+     * The last target date the study plan form offers, as Y-m-d.
+     *
+     * @return string
+     */
+    public function get_last_plan_day(): string {
+        return $this->day_of(time() + (self::MAX_PLAN_DAYS - 1) * DAYSECS);
     }
 
     /**
@@ -113,6 +144,7 @@ class manager {
         $format = course_get_format($this->course);
         $options = $this->get_options();
         $inreview = $this->get_review_records();
+        $canflag = $this->is_participant();
         $sections = $modinfo->get_sections();
         $icons = [
             'done' => 'fa-check',
@@ -160,7 +192,7 @@ class manager {
                     'statelabel' => get_string('state_' . $state, 'format_pathway'),
                     'badgeicon' => $icons[$state],
                     'isflagged' => isset($inreview[$cm->id]),
-                    'canflag' => $state !== 'locked',
+                    'canflag' => $canflag && $state !== 'locked',
                     'isdone' => $state === 'done',
                     'isweak' => $state === 'weak',
                     'islocked' => $state === 'locked',
@@ -303,7 +335,8 @@ class manager {
     }
 
     /**
-     * The learner's grade percentage per activity.
+     * The learner's grade percentage per activity. Grades the learner may not see yet are left out, because XP and
+     * weak spots would give them away.
      *
      * @return float[] modname_instance => percentage.
      */
@@ -313,9 +346,12 @@ class manager {
                   FROM {grade_items} gi
                   JOIN {grade_grades} gg ON gg.itemid = gi.id AND gg.userid = :userid
                  WHERE gi.courseid = :courseid AND gi.itemtype = 'mod' AND gi.itemnumber = 0
-                       AND gg.finalgrade IS NOT NULL AND gi.grademax > gi.grademin";
+                       AND gg.finalgrade IS NOT NULL AND gi.grademax > gi.grademin
+                       AND gi.hidden <> 1 AND gi.hidden <= :itemnow AND gg.hidden <> 1 AND gg.hidden <= :gradenow";
+        $now = time();
+        $params = ['userid' => $this->userid, 'courseid' => $this->course->id, 'itemnow' => $now, 'gradenow' => $now];
         $grades = [];
-        foreach ($DB->get_records_sql($sql, ['userid' => $this->userid, 'courseid' => $this->course->id]) as $item) {
+        foreach ($DB->get_records_sql($sql, $params) as $item) {
             $grades[$item->itemmodule . '_' . $item->iteminstance] =
                 ($item->finalgrade - $item->grademin) * 100 / ($item->grademax - $item->grademin);
         }
@@ -416,20 +452,68 @@ class manager {
     }
 
     /**
-     * Records the outcome of a spaced review and reschedules the item.
+     * Records the outcome of a spaced review and reschedules the item. Only possible once the review is due.
      *
      * @param int $cmid Course module id.
      * @param bool $remembered Whether the learner remembered the material.
      * @return array box, nextreview, xp and mastered keys.
      */
     public function record_review_result(int $cmid, bool $remembered): array {
+        // One at a time, so that parallel calls cannot count the same review twice.
+        $factory = \core\lock\lock_config::get_lock_factory('format_pathway');
+        $lock = $factory->get_lock('review_' . $this->userid . '_' . $cmid, 10);
+        if (!$lock) {
+            throw new \moodle_exception('locktimeout');
+        }
+        try {
+            return $this->apply_review_result($cmid, $remembered);
+        } finally {
+            $lock->release();
+        }
+    }
+
+    /**
+     * Whether a review of this activity earned XP less than a day ago. Without this check, removing an activity from the
+     * weak spots and adding it again would allow any number of reviews.
+     *
+     * @param int $cmid Course module id.
+     * @param int $now Current time.
+     * @return bool
+     */
+    private function has_recent_review_xp(int $cmid, int $now): bool {
+        global $DB;
+        return $DB->record_exists_select(
+            'format_pathway_xp',
+            'courseid = :courseid AND userid = :userid AND cmid = :cmid AND reason = :reason AND timecreated > :since',
+            [
+                'courseid' => $this->course->id,
+                'userid' => $this->userid,
+                'cmid' => $cmid,
+                'reason' => 'review',
+                'since' => $now - DAYSECS,
+            ]
+        );
+    }
+
+    /**
+     * Does the work of record_review_result() while the lock is held.
+     *
+     * @param int $cmid Course module id.
+     * @param bool $remembered Whether the learner remembered the material.
+     * @return array box, nextreview, xp and mastered keys.
+     */
+    private function apply_review_result(int $cmid, bool $remembered): array {
         global $DB;
         $record = $DB->get_record('format_pathway_review', ['userid' => $this->userid, 'cmid' => $cmid]);
         if (!$record) {
             throw new \moodle_exception('noreviewitem', 'format_pathway');
         }
         $now = time();
-        $xp = $remembered ? $this->award_xp($cmid, engine::XP_REVIEW, 'review') : 0;
+        if ((int) $record->nextreview > $now) {
+            throw new \moodle_exception('reviewnotdue', 'format_pathway');
+        }
+        $earnsxp = $remembered && !$this->has_recent_review_xp($cmid, $now);
+        $xp = $earnsxp ? $this->award_xp($cmid, engine::XP_REVIEW, 'review') : 0;
 
         if ($remembered && (int) $record->box >= engine::MAX_BOX) {
             $DB->delete_records('format_pathway_review', ['id' => $record->id]);
@@ -449,7 +533,7 @@ class manager {
     /**
      * Saves or clears the study plan.
      *
-     * @param int $targetdate Target timestamp, 0 or less removes the plan.
+     * @param int $targetdate Target timestamp, 0 or less removes the plan. At most MAX_PLAN_DAYS ahead.
      * @param int $dailygoal Daily XP goal.
      */
     public function save_plan(int $targetdate, int $dailygoal): void {
@@ -460,6 +544,9 @@ class manager {
             return;
         }
         $now = time();
+        if ($targetdate > $now + self::MAX_PLAN_DAYS * DAYSECS) {
+            throw new \moodle_exception('plantoofar', 'format_pathway');
+        }
         $dailygoal = max(5, min(1000, $dailygoal));
         $existing = $DB->get_record('format_pathway_plan', $key);
         if ($existing) {
@@ -514,7 +601,7 @@ class manager {
                 $lessons += ($node['isdone'] || $node['isweak']) ? 0 : 1;
             }
         }
-        $days = engine::build_plan($lessons, count($reviewitems), $view['daysleft']);
+        $days = engine::build_plan($lessons, count($reviewitems), min($view['daysleft'], self::MAX_PLAN_DAYS + 1));
         $now = time();
         foreach (array_slice($days, 0, 7, true) as $offset => $day) {
             $view['days'][] = $day + [
@@ -525,7 +612,7 @@ class manager {
         }
         $view['hasdays'] = true;
         $view['today'] = $days[0] + ['hastasks' => $days[0]['lessons'] + $days[0]['reviews'] > 0];
-        $view['moredays'] = max(0, count($days) - 7);
+        $view['moredays'] = max(0, $view['daysleft'] - 7);
         return $view;
     }
 
@@ -658,13 +745,15 @@ class manager {
     }
 
     /**
-     * The opt-in leaderboard. Only learners who joined can see it, and only joined learners appear.
+     * The opt-in leaderboard. Only learners who joined can see it, and only joined learners appear. Both need an active
+     * enrolment, and with separate groups learners only see members of their own groups.
      *
      * @return array enabled, joined, nickname, weekly and alltime keys.
      */
     public function get_leaderboard(): array {
         global $DB;
-        $member = $DB->get_record('format_pathway_board', ['courseid' => $this->course->id, 'userid' => $this->userid]);
+        $member = $this->is_participant() ?
+            $DB->get_record('format_pathway_board', ['courseid' => $this->course->id, 'userid' => $this->userid]) : false;
         $result = [
             'enabled' => $this->get_options()['board'],
             'joined' => (bool) $member,
@@ -680,6 +769,27 @@ class manager {
     }
 
     /**
+     * Condition for the people the learner may see on the leaderboard, the learner included.
+     *
+     * @return array SQL for the user id column b.userid, and its parameters.
+     */
+    private function get_board_people_sql(): array {
+        $context = \context_course::instance($this->course->id);
+        $groupids = 0;
+        if (
+            (int) groups_get_course_groupmode($this->course) === SEPARATEGROUPS &&
+            !has_capability('moodle/site:accessallgroups', $context, $this->userid)
+        ) {
+            $groupids = array_keys(groups_get_all_groups($this->course->id, $this->userid));
+            if (!$groupids) {
+                return ['b.userid = :viewerid', ['viewerid' => $this->userid]];
+            }
+        }
+        [$enrolledsql, $params] = get_enrolled_sql($context, '', $groupids, true);
+        return ["(b.userid = :viewerid OR b.userid IN ($enrolledsql))", $params + ['viewerid' => $this->userid]];
+    }
+
+    /**
      * Ranked leaderboard rows for XP earned since a time: the top ten plus the current learner.
      *
      * @param int $since Only count XP earned at or after this timestamp.
@@ -687,15 +797,16 @@ class manager {
      */
     private function get_board_rows(int $since): array {
         global $DB;
+        [$peoplesql, $peopleparams] = $this->get_board_people_sql();
         $sql = "SELECT b.userid, b.nickname, COALESCE(SUM(x.xp), 0) AS totalxp
                   FROM {format_pathway_board} b
                   JOIN {user} u ON u.id = b.userid AND u.deleted = 0
              LEFT JOIN {format_pathway_xp} x
                        ON x.courseid = b.courseid AND x.userid = b.userid AND x.timecreated >= :since
-                 WHERE b.courseid = :courseid
+                 WHERE b.courseid = :courseid AND $peoplesql
               GROUP BY b.userid, b.nickname
               ORDER BY totalxp DESC, b.userid ASC";
-        $records = $DB->get_records_sql($sql, ['since' => $since, 'courseid' => $this->course->id]);
+        $records = $DB->get_records_sql($sql, ['since' => $since, 'courseid' => $this->course->id] + $peopleparams);
         if (!$records) {
             return [];
         }

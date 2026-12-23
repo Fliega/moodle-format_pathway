@@ -70,7 +70,7 @@ XP. Weak spots never block progress, so one bad quiz doesn't lock anyone out.
 
 **Dashboard.** Headline numbers (learners, weak spots, reviews due, inactive for 7+ days, XP this week), a list of the
 activities the class struggles with most (failed, low grade, marked by the learner, due now), and a learner table that
-puts the people who need attention at the top. You can filter by group, and download both tables as CSV, Excel or
+puts the people who need attention at the top. You can filter by group (with separate groups, teachers only see their own), and download both tables as CSV, Excel or
 any other format your site has enabled.
 
 **Challenges.** Give it a name, a start and end time and a class XP goal, and optionally an XP multiplier for a double
@@ -102,7 +102,8 @@ manual criteria, then link it on the teacher dashboard.
 ## Capabilities
 
 - `format/pathway:viewdashboard` opens the teacher dashboard (teachers, editing teachers, managers).
-- `format/pathway:manage` creates and deletes challenges and edits the badge links (editing teachers, managers).
+- `format/pathway:manage` creates and deletes challenges (editing teachers, managers). Together with
+  `moodle/badges:awardbadge` it also allows editing the badge links.
 
 ## Privacy, backup and course deletion
 

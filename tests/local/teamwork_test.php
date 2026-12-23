@@ -247,4 +247,34 @@ final class teamwork_test extends \advanced_testcase {
         $teamwork->create_challenge('Small', $now - DAYSECS, $now + HOURSECS, 50);
         $this->assertTrue($teamwork->get_active_view((int) $learners['c']->id)['goalreached']);
     }
+
+    /**
+     * Learners do not hear about hidden groups, and with separate groups only about their own.
+     */
+    public function test_teams_respect_group_settings(): void {
+        global $DB;
+        $this->resetAfterTest();
+        [$course, $learners] = $this->create_setup();
+        $generator = $this->getDataGenerator();
+        foreach (['Secret' => ['visibility' => GROUPS_VISIBILITY_NONE], 'Helpers' => ['participation' => 0]] as $name => $extra) {
+            $group = $generator->create_group(['courseid' => $course->id, 'name' => $name] + $extra);
+            $generator->create_group_member(['groupid' => $group->id, 'userid' => $learners['a']->id]);
+        }
+        $now = time();
+        (new teamwork($course))->create_challenge('Sprint', $now - DAYSECS, $now + DAYSECS, 100);
+        $names = static fn(\stdClass $course, \stdClass $user): array =>
+            array_column((new teamwork($course))->get_active_view((int) $user->id)['teams'], 'name');
+
+        $this->setUser($learners['a']);
+        $this->assertEqualsCanonicalizing(['Otters', 'Foxes'], $names($course, $learners['a']));
+
+        $DB->set_field('course', 'groupmode', SEPARATEGROUPS, ['id' => $course->id]);
+        $course = get_course($course->id);
+        $this->assertSame(['Otters'], $names($course, $learners['a']));
+        $this->setUser($learners['c']);
+        $this->assertSame(['Foxes'], $names($course, $learners['c']));
+
+        $DB->delete_records('groups_members', ['userid' => $learners['c']->id]);
+        $this->assertSame([], $names($course, $learners['c']));
+    }
 }
