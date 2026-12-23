@@ -2,25 +2,20 @@
 
 ## Supported versions
 
-| Version | Supported |
-| --- | --- |
-| 0.6.x | Yes |
-| 0.5.x | Yes |
-| < 0.5 | No |
+Security fixes are made for the latest release. Pathway map supports Moodle 5.0 and later; see the README for the tested
+versions.
 
-Pathway map runs on Moodle 5.0 and later.
+## Reporting a vulnerability
 
-## Reporting a problem
+Do not report security problems in public issues, discussions or pull requests. Use
+[private vulnerability reporting](https://github.com/Fliega/moodle-format_pathway/security/advisories/new) instead (**Security** tab, **Report a vulnerability**).
 
-Please don't open a public issue for security problems. Report them privately through
-[GitHub security advisories](https://github.com/Fliega/moodle-format_pathway/security/advisories/new)
-(the **Security** tab, then **Report a vulnerability**).
+Include the plugin version, the Moodle version, the steps to reproduce the problem and the impact you see. Leave out
+personal data, passwords and tokens.
 
-Include what you found, the Moodle and plugin versions, and the steps to reproduce it.
+## Process
 
-## What happens next
-
-- You get an acknowledgement within 5 working days.
-- The problem is confirmed, fixed and released as a new version.
-- The advisory is published after the fixed release is out (coordinated disclosure). You are credited in the release
-  notes unless you'd rather stay anonymous.
+1. Reports are acknowledged within 5 working days.
+2. The problem is confirmed and fixed, and a new version is released.
+3. The advisory is published after the fixed release is available (coordinated disclosure). Reporters are credited unless
+   they prefer to stay anonymous.

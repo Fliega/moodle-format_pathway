@@ -1,8 +1,8 @@
 blank_issues_enabled: false
 contact_links:
-  - name: Report a security problem
+  - name: Security problem
     url: https://github.com/Fliega/moodle-format_pathway/security/advisories/new
-    about: Please report security problems privately, not as a public issue.
-  - name: Questions and help
-    url: https://github.com/Fliega/moodle-format_pathway/blob/main/SUPPORT.md
-    about: Where to ask questions about using Pathway map.
+    about: Report vulnerabilities privately, never in a public issue.
+  - name: Question about installation or use
+    url: https://github.com/Fliega/moodle-format_pathway/discussions
+    about: Ask questions in Discussions.
