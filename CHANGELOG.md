@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.6.1
+
+Security release. Updating is recommended for every site.
+
+- Teacher dashboard and downloads respect separate groups: teachers without access to all groups only see learners of
+  their own groups, and hidden groups are not offered.
+- The leaderboard, study plan and review services need an active enrolment. Guests can no longer join the leaderboard,
+  and people who left the course no longer appear on it. With separate groups it only shows members of your own groups.
+- A review can be answered only once it is due, and an activity earns review XP at most once a day.
+- XP and weak spots no longer depend on grades that are hidden from the learner.
+- Team standings leave out hidden groups and groups that are not meant for activities. With separate groups learners only
+  see their own team.
+- The target date of a study plan can be at most two years ahead.
+- Linking achievements to Moodle badges now also needs `moodle/badges:awardbadge`.
+
 ## 0.6.0
 
 - Challenge XP multipliers: a team challenge can boost all XP earned inside its window by 1.5x, 2x or 3x. Learners see

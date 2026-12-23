@@ -57,11 +57,12 @@ class content extends content_base {
 
         $course = $this->format->get_course();
         $manager = new manager($course, (int) $USER->id);
+        $participant = $manager->is_participant();
         $path = $manager->get_path();
-        $reviewitems = $manager->get_review_items();
-        $plan = $manager->get_plan_view($path, $reviewitems);
+        $reviewitems = $participant ? $manager->get_review_items() : [];
+        $plan = $participant ? $manager->get_plan_view($path, $reviewitems) : null;
         $summary = $manager->get_summary($plan ? (int) $plan['dailygoal'] : null);
-        if (isloggedin() && !isguestuser()) {
+        if ($participant) {
             $manager->check_achievements($path);
         }
         $badges = $manager->get_badges();
@@ -77,6 +78,7 @@ class content extends content_base {
 
         return [
             'courseid' => (int) $course->id,
+            'isparticipant' => $participant,
             'summary' => $summary,
             'units' => $path['units'],
             'hasunits' => !empty($path['units']),
@@ -90,11 +92,12 @@ class content extends content_base {
             'hasplan' => $plan !== null,
             'plantarget' => $plan['targetvalue'] ?? '',
             'mindate' => $manager->get_today(),
+            'maxdate' => $manager->get_last_plan_day(),
             'goaloptions' => $goaloptions,
             'badges' => $badges['items'],
             'badgesearned' => $badges['earned'],
             'badgestotal' => $badges['total'],
-            'boardenabled' => $board['enabled'],
+            'boardenabled' => $participant && $board['enabled'],
             'boardjoined' => $board['joined'],
             'boardnickname' => $board['nickname'],
             'weekly' => $board['weekly'],

@@ -60,7 +60,9 @@ class set_leaderboard extends external_api {
         );
         $course = get_course($courseid);
         self::validate_context(\context_course::instance($courseid));
-        (new manager($course, (int) $USER->id))->set_board($joined, $nickname);
+        $manager = new manager($course, (int) $USER->id);
+        $manager->require_participant();
+        $manager->set_board($joined, $nickname);
         return ['joined' => $joined];
     }
 

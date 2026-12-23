@@ -47,8 +47,12 @@ if ($course->format !== 'pathway') {
 }
 $canmanage = has_capability('format/pathway:manage', $context);
 
+$dashboard = new dashboard($course);
+$groupoptions = $dashboard->get_group_options();
+$groupid = $dashboard->get_visible_group($groupid);
+
 $baseurl = new moodle_url('/course/format/pathway/dashboard.php', ['courseid' => $courseid]);
-$pageurl = new moodle_url($baseurl, $groupid ? ['group' => $groupid] : []);
+$pageurl = new moodle_url($baseurl, $groupid > 0 ? ['group' => $groupid] : []);
 $PAGE->set_url($pageurl);
 $PAGE->set_context($context);
 $PAGE->set_pagelayout('incourse');
@@ -104,7 +108,8 @@ if ($challengeform && ($data = $challengeform->get_data())) {
 $bridge = new badgebridge($course);
 $badgesenabled = badgebridge::badges_enabled();
 $availablebadges = $badgesenabled ? $bridge->get_available_badges() : [];
-$mapform = ($canmanage && $badgesenabled && $availablebadges) ?
+$canmapbadges = $canmanage && $bridge->can_map();
+$mapform = ($canmapbadges && $badgesenabled && $availablebadges) ?
     new badgemap_form($pageurl, ['badges' => $availablebadges, 'map' => $bridge->get_map()]) : null;
 if ($mapform && ($data = $mapform->get_data())) {
     $map = [];
@@ -115,17 +120,12 @@ if ($mapform && ($data = $mapform->get_data())) {
     redirect($pageurl, get_string('badgemapsaved', 'format_pathway'), null, notification::NOTIFY_SUCCESS);
 }
 
-$groups = $DB->get_records_menu('groups', ['courseid' => $courseid], 'name ASC', 'id, name');
 $groupselect = '';
-if ($groups) {
-    $options = [];
-    foreach ($groups as $id => $name) {
-        $options[$id] = format_string($name, true, ['context' => $context]);
-    }
+if ($groupoptions && array_keys($groupoptions) !== [0]) {
     $groupselect = $OUTPUT->single_select(
         $baseurl,
         'group',
-        [0 => get_string('allparticipants')] + $options,
+        $groupoptions,
         $groupid,
         null,
         null,
@@ -133,7 +133,7 @@ if ($groups) {
     );
 }
 
-$result = (new dashboard($course))->get_all($groupid);
+$result = $dashboard->get_all($groupid);
 $challenges = array_map(static function (array $row) use ($pageurl): array {
     $row['deleteurl'] = (new moodle_url($pageurl, ['action' => 'deletechallenge', 'id' => $row['id']]))->out(false);
     return $row;
@@ -143,6 +143,9 @@ $downloadparams = ['courseid' => $courseid, 'group' => $groupid];
 $downloadurl = $baseurl->out_omit_querystring();
 
 echo $OUTPUT->header();
+if ($groupid === dashboard::NO_GROUP) {
+    echo $OUTPUT->notification(get_string('notingroup', 'format_pathway'), notification::NOTIFY_INFO);
+}
 echo $OUTPUT->render_from_template('format_pathway/dashboard', [
     'hotspotsdownload' => $OUTPUT->download_dataformat_selector(
         get_string('exporthotspots', 'format_pathway'),
@@ -170,7 +173,9 @@ echo $OUTPUT->render_from_template('format_pathway/dashboard', [
 if ($canmanage) {
     echo $OUTPUT->heading(get_string('newchallenge', 'format_pathway'), 3);
     $challengeform->display();
+}
 
+if ($canmapbadges) {
     echo $OUTPUT->heading(get_string('badgebridge', 'format_pathway'), 3);
     echo html_writer::tag('p', get_string('badgebridgeintro', 'format_pathway'));
     if (!$badgesenabled) {

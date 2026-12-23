@@ -50,6 +50,15 @@ class badgebridge {
     }
 
     /**
+     * Whether the current user may decide which badges are issued. A link awards the badge, so it takes that permission.
+     *
+     * @return bool
+     */
+    public function can_map(): bool {
+        return has_capability('moodle/badges:awardbadge', \context_course::instance($this->course->id));
+    }
+
+    /**
      * Active course badges that can be mapped.
      *
      * @return string[] Badge name keyed by badge id.

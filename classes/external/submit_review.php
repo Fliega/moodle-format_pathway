@@ -60,7 +60,9 @@ class submit_review extends external_api {
         );
         [$course, $cm] = get_course_and_cm_from_cmid($cmid, null, $courseid);
         self::validate_context($cm->context);
-        return (new manager($course, (int) $USER->id))->record_review_result($cmid, $remembered);
+        $manager = new manager($course, (int) $USER->id);
+        $manager->require_participant();
+        return $manager->record_review_result($cmid, $remembered);
     }
 
     /**

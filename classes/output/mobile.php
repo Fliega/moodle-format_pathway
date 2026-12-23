@@ -44,10 +44,13 @@ class mobile {
         $data = ['courseid' => $courseid, 'ispathway' => $course->format === 'pathway'];
         if ($data['ispathway']) {
             $manager = new manager($course, (int) $USER->id);
+            $participant = $manager->is_participant();
             $path = $manager->get_path();
-            $manager->check_achievements($path);
-            $items = $manager->get_review_items();
-            $plan = $manager->get_plan_view($path, $items);
+            if ($participant) {
+                $manager->check_achievements($path);
+            }
+            $items = $participant ? $manager->get_review_items() : [];
+            $plan = $participant ? $manager->get_plan_view($path, $items) : null;
             $badges = $manager->get_badges();
             $challenge = (new teamwork($course))->get_active_view((int) $USER->id);
 

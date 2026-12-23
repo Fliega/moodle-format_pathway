@@ -30,6 +30,9 @@ class dashboard {
     /** @var string Capability that identifies learners. */
     private const LEARNER_CAPABILITY = 'moodle/course:isincompletionreports';
 
+    /** @var int Group id for a teacher who may not see any group: every table stays empty. */
+    public const NO_GROUP = -1;
+
     /** @var stdClass The course. */
     private stdClass $course;
 
@@ -44,6 +47,38 @@ class dashboard {
     public function __construct(stdClass $course) {
         $this->course = $course;
         $this->context = \context_course::instance($course->id);
+    }
+
+    /**
+     * The groups the current user may choose from, with everyone (0) first when that is allowed.
+     *
+     * With separate groups, teachers who cannot access all groups only get their own ones.
+     *
+     * @return string[] Group names keyed by group id, empty when the user may not see anybody.
+     */
+    public function get_group_options(): array {
+        global $USER;
+        $separate = (int) groups_get_course_groupmode($this->course) === SEPARATEGROUPS &&
+            !has_capability('moodle/site:accessallgroups', $this->context);
+        $options = $separate ? [] : [0 => get_string('allparticipants')];
+        foreach (groups_get_all_groups($this->course->id, $separate ? (int) $USER->id : 0) as $group) {
+            $options[(int) $group->id] = format_string($group->name, true, ['context' => $this->context]);
+        }
+        return $options;
+    }
+
+    /**
+     * The group to show: the requested one if the current user may see it, otherwise the first choice they have.
+     *
+     * @param int $requested Requested group id, 0 for everyone.
+     * @return int Group id, 0 for everyone or NO_GROUP.
+     */
+    public function get_visible_group(int $requested): int {
+        $options = $this->get_group_options();
+        if (isset($options[$requested])) {
+            return $requested;
+        }
+        return $options ? (int) array_key_first($options) : self::NO_GROUP;
     }
 
     /**
@@ -65,11 +100,14 @@ class dashboard {
     /**
      * Activities ranked by how many learners are struggling with them.
      *
-     * @param int $groupid Restrict to a group, 0 for everyone.
+     * @param int $groupid Restrict to a group, 0 for everyone, NO_GROUP for nobody.
      * @return array[]
      */
     public function get_hotspots(int $groupid = 0): array {
         global $DB;
+        if ($groupid === self::NO_GROUP) {
+            return [];
+        }
         $params = ['courseid' => $this->course->id, 'now' => time()];
         $join = $this->group_join($groupid, 'r.userid', $params);
         $sql = "SELECT r.cmid, COUNT(DISTINCT r.userid) AS learners, AVG(r.box) AS avgbox,
@@ -113,11 +151,14 @@ class dashboard {
     /**
      * Learners with their XP, activity and weak spot counts; those needing attention come first.
      *
-     * @param int $groupid Restrict to a group, 0 for everyone.
+     * @param int $groupid Restrict to a group, 0 for everyone, NO_GROUP for nobody.
      * @return array[]
      */
     public function get_learners(int $groupid = 0): array {
         global $DB;
+        if ($groupid === self::NO_GROUP) {
+            return [];
+        }
         $users = get_enrolled_users(
             $this->context,
             self::LEARNER_CAPABILITY,
@@ -171,7 +212,7 @@ class dashboard {
      * Headline numbers.
      *
      * @param array $learners Result of get_learners().
-     * @param int $groupid Restrict to a group, 0 for everyone.
+     * @param int $groupid Restrict to a group, 0 for everyone, NO_GROUP for nobody.
      * @return array
      */
     public function get_summary(array $learners, int $groupid = 0): array {
@@ -198,7 +239,7 @@ class dashboard {
     /**
      * Everything the dashboard shows.
      *
-     * @param int $groupid Restrict to a group, 0 for everyone.
+     * @param int $groupid Restrict to a group, 0 for everyone, NO_GROUP for nobody.
      * @return array summary, hotspots and learners keys.
      */
     public function get_all(int $groupid = 0): array {

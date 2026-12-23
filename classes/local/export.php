@@ -72,7 +72,7 @@ class export {
      * Rows for a table, in the same order as on the dashboard.
      *
      * @param string $table Table name.
-     * @param int $groupid Restrict to a group, 0 for everyone.
+     * @param int $groupid Restrict to a group, 0 for everyone, dashboard::NO_GROUP for nobody.
      * @return array[]
      */
     public function get_rows(string $table, int $groupid = 0): array {

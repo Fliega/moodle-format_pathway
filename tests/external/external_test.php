@@ -29,6 +29,8 @@ use format_pathway\local\manager;
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  * @covers     \format_pathway\external\submit_review
  * @covers     \format_pathway\external\save_plan
+ * @covers     \format_pathway\external\set_leaderboard
+ * @covers     \format_pathway\external\toggle_review
  */
 final class external_test extends \advanced_testcase {
     /**
@@ -123,5 +125,43 @@ final class external_test extends \advanced_testcase {
 
         set_leaderboard::execute((int) $course->id, false);
         $this->assertSame(0, $DB->count_records('format_pathway_board'));
+    }
+
+    /**
+     * Calls that store something for the user.
+     *
+     * @return array
+     */
+    public static function service_provider(): array {
+        return [
+            'leaderboard' => [static fn(int $courseid, int $cmid) => set_leaderboard::execute($courseid, true)],
+            'plan' => [static fn(int $courseid, int $cmid) => save_plan::execute($courseid, time() + WEEKSECS, 30)],
+            'mark' => [static fn(int $courseid, int $cmid) => toggle_review::execute($courseid, $cmid, true)],
+            'review' => [static fn(int $courseid, int $cmid) => submit_review::execute($courseid, $cmid, true)],
+        ];
+    }
+
+    /**
+     * Guest access to the course is not enough to take part.
+     *
+     * @dataProvider service_provider
+     * @param callable $call Calls the service.
+     */
+    public function test_guests_cannot_take_part(callable $call): void {
+        global $DB;
+        $this->resetAfterTest();
+        $course = $this->getDataGenerator()->create_course(['format' => 'pathway', 'enablecompletion' => 1]);
+        $page = $this->getDataGenerator()->create_module('page', ['course' => $course->id,
+            'completion' => COMPLETION_TRACKING_MANUAL]);
+        $DB->set_field('enrol', 'status', ENROL_INSTANCE_ENABLED, ['courseid' => $course->id, 'enrol' => 'guest']);
+        foreach ([guest_user(), $this->getDataGenerator()->create_user()] as $visitor) {
+            $this->setUser($visitor);
+            try {
+                $call((int) $course->id, (int) $page->cmid);
+                $this->fail('The call was accepted.');
+            } catch (\moodle_exception $e) {
+                $this->assertSame('notparticipant', $e->errorcode);
+            }
+        }
     }
 }
