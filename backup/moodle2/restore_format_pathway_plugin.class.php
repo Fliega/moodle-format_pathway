@@ -282,7 +282,8 @@ class restore_format_pathway_plugin extends restore_format_plugin {
 
     /**
      * Inserts one XP ledger entry for a mapped learner; completion XP is kept once per activity. Entries without an
-     * activity come from different deleted activities, so all of them are kept.
+     * activity come from different deleted activities, so all of them are kept, except for XP imported from the Level Up XP
+     * block: a learner has one such entry at most.
      *
      * @param stdClass $data Backup data.
      * @param int $cmid New course module id, or 0 for XP without an activity.
@@ -299,6 +300,9 @@ class restore_format_pathway_plugin extends restore_format_plugin {
             'reason' => $data->reason,
         ];
         if ($cmid && $data->reason === 'completion' && $DB->record_exists('format_pathway_xp', $record)) {
+            return;
+        }
+        if ($data->reason === \format_pathway\local\xpimport::REASON && $DB->record_exists('format_pathway_xp', $record)) {
             return;
         }
         $DB->insert_record('format_pathway_xp', (object) ($record + [

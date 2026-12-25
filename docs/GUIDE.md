@@ -38,8 +38,8 @@ Reference and teacher guide for the Pathway Map course format. Installation and 
   *Course format > Review reminders*.
 - **Study plan.** Learners choose a target date, at most two years ahead, and a daily goal. The remaining activities and
   reviews are spread evenly over the days left, and the page shows the work for today.
-- **Moodle App.** The *Pathway* tab shows level, streak, daily goal, the next activity, reviews that are due, the active
-  challenge and earned achievements.
+- **Moodle App.** The *Pathway* tab shows the path with the state of every activity, level, streak, daily goal, the next
+  activity, reviews that are due, the active challenge and earned achievements.
 
 ## Achievements and Moodle badges
 
@@ -55,15 +55,22 @@ Badges and course badges have to be enabled by an administrator under *Site admi
 ## Permissions
 
 - `format/pathway:viewdashboard` (non-editing teachers, editing teachers, managers) opens the dashboard.
-- `format/pathway:manage` (editing teachers, managers) creates and deletes challenges. Editing the badge links also
-  needs `moodle/badges:awardbadge`.
+- `format/pathway:manage` (editing teachers, managers) creates and deletes challenges, and removes imported XP.
+  Editing the badge links also needs `moodle/badges:awardbadge`, and importing points needs `block/xp:viewreport`.
 
 ## Moodle App
 
 The tab uses the mobile add-on mechanism of Moodle (`db/mobile.php`, `classes/output/mobile.php`,
 `templates/mobile_course_overview.mustache`) and the web services of the plugin, which are also enabled for the official
-mobile service. The course itself opens in the standard section view of the app. The path is available in the browser
-only. The *Moodle app web service* has to be enabled on the site.
+mobile service. The *Moodle app web service* has to be enabled on the site.
+
+The app offers the *Pathway* tab beside the standard section view, only in courses with this format and for people who are
+enrolled. Learners open activities from the path, add them to the weak spots or remove them, and answer reviews that are
+due. Locked activities are shown without a link. Pull the page down to load the current state after completing an
+activity. The study plan and the leaderboard are available in the browser only.
+
+After a course is switched to or from this format, the tab appears or disappears the next time the app loads the site
+data, at the latest after the next login in the app.
 
 ## Teacher guide
 
@@ -131,6 +138,32 @@ Rules for challenges:
 2. Create a course badge with manual criteria and activate it.
 3. On the teacher dashboard, go to *Badge bridge*, choose a Moodle badge for each achievement and save.
 
+### Importing points from the Level Up XP block
+
+If a course used the Level Up XP block (`block_xp`) before, its points can be added to the Pathway XP of the learners.
+
+1. On the teacher dashboard, go to *Import from Level Up XP* and select *Open import*. This part appears only if the
+   block is installed and somebody has points in the course.
+2. Set the *Conversion rate (%)*. With 100, one point becomes one XP; with 50, two points become one XP. The levels of the
+   block are not used: Pathway works out the level from the XP.
+3. Under *Learners*, choose whether everybody with points gets XP, or only learners who have not earned XP in Pathway yet.
+   Both plugins may have rewarded the same activity, so compare the columns.
+4. Select *Update preview*, check the table and select *Import points*. The points are read again at that moment. Learners
+   who earned points since the preview get the newer amount.
+
+What to know about imported XP:
+
+- It counts for the total, the level and the all time leaderboard. Streaks, daily goals, *XP this week*, the leaderboard
+  of the last 7 days and team challenges leave it out, and a learner who only has imported XP is still *Not started*.
+- A higher level can unlock the achievement *High flyer* and the Moodle badge linked to it when the learner next opens the
+  course. Removing the import does not take them back.
+- A second import replaces the imported XP of the learners it includes. It never adds up.
+- *Remove imported XP* on the same page deletes it again. XP earned in Pathway stays.
+- The group filter applies to the preview, the import and the removal. With separate groups, teachers who cannot access
+  all groups import only for their own groups.
+- The block is only read and keeps its points. If it stays in the course, both plugins go on counting separately.
+- If the block counts points for the whole site, they cannot be assigned to a course, and the import is not available.
+
 ## Upgrading
 
 Upgrades from earlier versions create missing tables automatically. See [UPGRADING.md](../UPGRADING.md) for changes
@@ -148,18 +181,19 @@ npx grunt amd --root=course/format/pathway
 ## Tests
 
 - **PHPUnit** (`tests/`): rules engine, manager and observer, web services, privacy provider, badge links (including
-  issuing a course badge), backup and restore, course and unit deletion, dashboard downloads and review reminders. Run
-  them with `vendor/bin/phpunit --testsuite format_pathway_testsuite`.
+  issuing a course badge), backup and restore, course and unit deletion, dashboard downloads, review reminders and
+  the import of points (skipped without `block_xp`). Run them with `vendor/bin/phpunit --testsuite format_pathway_testsuite`.
 - **Behat** (`tests/behat/`): deleting a unit as a teacher, empty path, XP and an achievement after completing an
   activity, marking for review and reviewing, joining the leaderboard, switching the leaderboard off, the teacher
-  dashboard, and a team challenge on the course page.
+  dashboard, a team challenge on the course page, and the import of points (skipped without `block_xp`).
 
 Both run in continuous integration for every push to `main` and every pull request.
 
 ## Privacy
 
 The plugin stores for each learner and course: the XP entries, the review queue, the study plan, achievements and
-leaderboard membership with an optional nickname. All of it is declared in the privacy provider and covered by export
+leaderboard membership with an optional nickname. XP imported from the Level Up XP block is an
+entry like the others. All of it is declared in the privacy provider and covered by export
 and deletion. Challenges and badge links are course settings without personal data.
 
 Team standings show totals of groups. The teacher dashboard shows individual learners to users with the dashboard
@@ -172,7 +206,7 @@ preference, so that nobody receives two in a day. When a course is deleted, its 
 
 Course backups always include team challenges and badge links. With user data, they also include XP, weak spots, study
 plans, achievements and leaderboard membership. XP and weak spots that belong to an activity are restored against the
-new copy of that activity. XP from activities that were deleted before the backup is included as well. An activity
+new copy of that activity. XP from activities that were deleted before the backup is included as well, and so is imported XP. An activity
 restored from the recycle bin gets the XP earned in it back. A badge link is kept only if the linked course badge was
 restored too. When restoring into an existing course, an existing plan, leaderboard entry or achievement of a learner is
 left unchanged.

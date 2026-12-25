@@ -183,6 +183,29 @@ final class backup_restore_test extends \advanced_testcase {
     }
 
     /**
+     * XP imported from the Level Up XP block follows the course as one entry, still apart from earned XP.
+     */
+    public function test_imported_xp(): void {
+        global $DB;
+        $this->resetAfterTest();
+        $this->setAdminUser();
+        [$course, $learner] = $this->seed();
+        $DB->insert_record('format_pathway_xp', (object) [
+            'courseid' => $course->id, 'userid' => $learner->id, 'cmid' => 0, 'xp' => 400, 'bonusxp' => 0,
+            'reason' => \format_pathway\local\xpimport::REASON, 'timecreated' => time(),
+        ]);
+        $before = (new manager(get_course($course->id), (int) $learner->id))->get_summary();
+
+        $newcourseid = $this->backup_and_restore($course, true);
+
+        $after = (new manager(get_course($newcourseid), (int) $learner->id))->get_summary();
+        $this->assertSame($before['xp'], $after['xp']);
+        $this->assertSame($before['xptoday'], $after['xptoday']);
+        $this->assertSame($before['xp'] - 400, $after['xptoday']);
+        $this->assertSame(1, $DB->count_records('format_pathway_xp', ['courseid' => $newcourseid, 'reason' => 'import']));
+    }
+
+    /**
      * An activity restored from the recycle bin takes its XP back instead of adding it a second time.
      */
     public function test_xp_after_recycle_bin(): void {

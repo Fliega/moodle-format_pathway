@@ -471,3 +471,17 @@
 .format-pathway.pathway-dashboard .pathway-stat-body strong {
     font-size: 1.5rem;
 }
+
+.format-pathway .pathway-xpimport-percent {
+    max-width: 8rem;
+}
+
+.format-pathway .form-select.pathway-xpimport-mode {
+    width: 100%;
+    max-width: 32rem;
+}
+
+.format-pathway .pathway-xpimport-name {
+    min-width: 11rem;
+    overflow-wrap: break-word;
+}

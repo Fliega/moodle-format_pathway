@@ -255,8 +255,7 @@ class manager {
      */
     public function get_summary(?int $goal = null): array {
         $goal = $goal ?? $this->get_options()['goal'];
-        $byday = $this->get_xp_by_day();
-        $total = array_sum($byday);
+        ['total' => $total, 'days' => $byday] = $this->get_xp_totals();
         $today = $this->get_today();
         $xptoday = $byday[$today] ?? 0;
         $level = engine::level_for_xp($total);
@@ -279,24 +278,31 @@ class manager {
     }
 
     /**
-     * XP earned per day in the learner's timezone.
+     * Total XP, and the XP earned per day in the learner's timezone.
      *
-     * @return int[] Y-m-d => XP.
+     * Imported XP counts for the total only: it was not earned on the day of the import.
+     *
+     * @return array total and days keys; days holds XP keyed by Y-m-d.
      */
-    private function get_xp_by_day(): array {
+    private function get_xp_totals(): array {
         global $DB;
         $records = $DB->get_records(
             'format_pathway_xp',
             ['courseid' => $this->course->id, 'userid' => $this->userid],
             '',
-            'id, xp, timecreated'
+            'id, xp, reason, timecreated'
         );
+        $total = 0;
         $days = [];
         foreach ($records as $record) {
+            $total += (int) $record->xp;
+            if ($record->reason === xpimport::REASON) {
+                continue;
+            }
             $day = $this->day_of((int) $record->timecreated);
             $days[$day] = ($days[$day] ?? 0) + (int) $record->xp;
         }
-        return $days;
+        return ['total' => $total, 'days' => $days];
     }
 
     /**
@@ -663,8 +669,8 @@ class manager {
      */
     public function get_stats(array $path): array {
         global $DB;
-        $byday = $this->get_xp_by_day();
-        $level = engine::level_for_xp((int) array_sum($byday));
+        ['total' => $total, 'days' => $byday] = $this->get_xp_totals();
+        $level = engine::level_for_xp($total);
         $streak = engine::streak(array_keys($byday), $this->get_today());
         $key = ['courseid' => $this->course->id, 'userid' => $this->userid];
         return [
@@ -823,11 +829,14 @@ class manager {
     private function get_board_rows(int $since): array {
         global $DB;
         [$peoplesql, $peopleparams] = $this->get_board_people_sql();
+        // Imported XP belongs to the all time ranking only.
+        $earnedsql = $since > 0 ? 'AND x.reason <> :import' : '';
+        $peopleparams += $since > 0 ? ['import' => xpimport::REASON] : [];
         $sql = "SELECT b.userid, b.nickname, COALESCE(SUM(x.xp), 0) AS totalxp
                   FROM {format_pathway_board} b
                   JOIN {user} u ON u.id = b.userid AND u.deleted = 0
              LEFT JOIN {format_pathway_xp} x
-                       ON x.courseid = b.courseid AND x.userid = b.userid AND x.timecreated >= :since
+                       ON x.courseid = b.courseid AND x.userid = b.userid AND x.timecreated >= :since $earnedsql
                  WHERE b.courseid = :courseid AND $peoplesql
               GROUP BY b.userid, b.nickname
               ORDER BY totalxp DESC, b.userid ASC";
