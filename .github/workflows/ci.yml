@@ -97,6 +97,10 @@ jobs:
           sudo locale-gen en_AU.UTF-8
           echo "NVM_DIR=$HOME/.nvm" >> $GITHUB_ENV
 
+      - name: Add the Level Up XP block
+        # Optional companion: without it, the tests of the import are skipped.
+        run: moodle-plugin-ci add-plugin --branch v21.1 FMCorz/moodle-block_xp
+
       - name: Install moodle-plugin-ci
         # Retries only when cloning Moodle failed, before anything was installed.
         run: |

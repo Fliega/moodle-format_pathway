@@ -32,7 +32,9 @@ use format_pathway\local\badgebridge;
 use format_pathway\local\dashboard;
 use format_pathway\local\engine;
 use format_pathway\local\export;
+use format_pathway\local\levelupxp;
 use format_pathway\local\teamwork;
+use format_pathway\local\xpimport;
 
 $courseid = required_param('courseid', PARAM_INT);
 $groupid = optional_param('group', 0, PARAM_INT);
@@ -185,6 +187,19 @@ if ($canmapbadges) {
         echo $OUTPUT->notification(get_string('nobadgesincourse', 'format_pathway'), notification::NOTIFY_INFO);
     } else {
         $mapform->display();
+    }
+}
+
+if ($canmanage) {
+    $importer = new xpimport($course);
+    if (($importer->can_import() && levelupxp::has_points($courseid)) || $importer->count_imported($groupid)) {
+        echo $OUTPUT->heading(get_string('xpimport', 'format_pathway'), 3);
+        echo html_writer::tag('p', get_string('xpimportdashboard', 'format_pathway'));
+        $importurl = new moodle_url(
+            '/course/format/pathway/xpimport.php',
+            ['courseid' => $courseid] + ($groupid > 0 ? ['group' => $groupid] : [])
+        );
+        echo html_writer::link($importurl, get_string('xpimportopen', 'format_pathway'), ['class' => 'btn btn-secondary']);
     }
 }
 echo $OUTPUT->footer();

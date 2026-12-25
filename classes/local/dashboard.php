@@ -150,6 +150,28 @@ class dashboard {
     }
 
     /**
+     * The learners of the course with an active enrolment, sorted by name.
+     *
+     * @param int $groupid Restrict to a group, 0 for everyone, NO_GROUP for nobody.
+     * @return stdClass[] User records keyed by id.
+     */
+    public function get_learner_users(int $groupid = 0): array {
+        if ($groupid === self::NO_GROUP) {
+            return [];
+        }
+        return get_enrolled_users(
+            $this->context,
+            self::LEARNER_CAPABILITY,
+            $groupid,
+            'u.*',
+            'u.lastname ASC, u.firstname ASC, u.id ASC',
+            0,
+            0,
+            true
+        );
+    }
+
+    /**
      * Learners with their XP, activity and weak spot counts; those needing attention come first.
      *
      * @param int $groupid Restrict to a group, 0 for everyone, NO_GROUP for nobody.
@@ -160,23 +182,14 @@ class dashboard {
         if ($groupid === self::NO_GROUP) {
             return [];
         }
-        $users = get_enrolled_users(
-            $this->context,
-            self::LEARNER_CAPABILITY,
-            $groupid,
-            'u.*',
-            'u.lastname ASC, u.firstname ASC',
-            0,
-            0,
-            true
-        );
+        $users = $this->get_learner_users($groupid);
         if (!$users) {
             return [];
         }
         $xp = $DB->get_records_sql(
-            'SELECT userid, SUM(xp) AS totalxp, MAX(timecreated) AS lastactive
+            'SELECT userid, SUM(xp) AS totalxp, MAX(CASE WHEN reason <> :import THEN timecreated ELSE 0 END) AS lastactive
                FROM {format_pathway_xp} WHERE courseid = :courseid GROUP BY userid',
-            ['courseid' => $this->course->id]
+            ['courseid' => $this->course->id, 'import' => xpimport::REASON]
         );
         $reviews = $DB->get_records_sql(
             'SELECT userid, COUNT(1) AS weak, SUM(CASE WHEN nextreview <= :now THEN 1 ELSE 0 END) AS due
@@ -187,13 +200,14 @@ class dashboard {
         $weekago = time() - WEEKSECS;
         $rows = [];
         foreach ($users as $user) {
-            $started = isset($xp[$user->id]);
-            $last = $started ? (int) $xp[$user->id]->lastactive : 0;
+            // Imported XP is part of the total, but says nothing about activity in this course.
+            $last = isset($xp[$user->id]) ? (int) $xp[$user->id]->lastactive : 0;
+            $started = $last > 0;
             $due = isset($reviews[$user->id]) ? (int) $reviews[$user->id]->due : 0;
             $rows[] = [
                 'userid' => (int) $user->id,
                 'name' => fullname($user),
-                'xp' => $started ? (int) $xp[$user->id]->totalxp : 0,
+                'xp' => isset($xp[$user->id]) ? (int) $xp[$user->id]->totalxp : 0,
                 'lastactive' => $started ? userdate($last, get_string('strftimedatefullshort', 'langconfig')) : '',
                 'weak' => isset($reviews[$user->id]) ? (int) $reviews[$user->id]->weak : 0,
                 'due' => $due,
@@ -218,11 +232,11 @@ class dashboard {
      */
     public function get_summary(array $learners, int $groupid = 0): array {
         global $DB;
-        $params = ['courseid' => $this->course->id, 'since' => time() - WEEKSECS];
+        $params = ['courseid' => $this->course->id, 'since' => time() - WEEKSECS, 'import' => xpimport::REASON];
         $join = $this->group_join($groupid, 'x.userid', $params);
         $xpweek = (int) $DB->get_field_sql(
             "SELECT COALESCE(SUM(x.xp), 0) FROM {format_pathway_xp} x $join
-              WHERE x.courseid = :courseid AND x.timecreated >= :since",
+              WHERE x.courseid = :courseid AND x.timecreated >= :since AND x.reason <> :import",
             $params
         );
         return [

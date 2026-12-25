@@ -1,0 +1,115 @@
+/* Styles of the Pathway tab in the Moodle App. The app limits them to this plugin. */
+.pathway-app-level {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 48px;
+    height: 48px;
+    padding: 0 8px;
+    border-radius: 24px;
+    background: var(--ion-color-primary);
+    color: var(--ion-color-primary-contrast);
+    font-size: 20px;
+    font-weight: 700;
+}
+
+.pathway-app-name {
+    color: var(--ion-text-color);
+    font-size: 16px;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.pathway-app-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.pathway-app-trail {
+    margin: 0;
+    padding: 16px;
+    list-style: none;
+}
+
+.pathway-app-node {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 8px 0;
+}
+
+.pathway-app-node.pos-1 {
+    margin-inline-start: 5%;
+}
+
+.pathway-app-node.pos-2 {
+    margin-inline-start: 10%;
+}
+
+.pathway-app-node.pos-3 {
+    margin-inline-start: 15%;
+}
+
+.pathway-app-node.pos-4 {
+    margin-inline-start: 20%;
+}
+
+.pathway-app-circle {
+    display: flex;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: center;
+    width: 52px;
+    height: 52px;
+    border: 3px solid var(--ion-color-medium);
+    border-radius: 50%;
+    color: var(--ion-text-color);
+    font-size: 20px;
+}
+
+.pathway-app-node.is-done .pathway-app-circle {
+    border-color: var(--ion-color-success);
+    background: var(--ion-color-success);
+    color: var(--ion-color-success-contrast);
+}
+
+.pathway-app-node.is-weak .pathway-app-circle {
+    border-color: var(--ion-color-warning);
+    background: var(--ion-color-warning);
+    color: var(--ion-color-warning-contrast);
+}
+
+.pathway-app-node.is-current .pathway-app-circle {
+    border-color: var(--ion-color-primary);
+    background: var(--ion-color-primary);
+    color: var(--ion-color-primary-contrast);
+}
+
+.pathway-app-node.is-locked .pathway-app-circle {
+    border-style: dashed;
+}
+
+.pathway-app-body {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    align-items: flex-start;
+    min-width: 0;
+    padding-top: 4px;
+}
+
+.pathway-app-body a.pathway-app-name {
+    min-height: 24px;
+    text-decoration: underline;
+}
+
+.pathway-app-body ion-button {
+    --padding-start: 0;
+
+    margin-inline-start: 0;
+}
+
+.pathway-app-state {
+    font-size: 14px;
+}

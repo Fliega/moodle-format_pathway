@@ -1,0 +1,141 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template format_pathway/xpimport
+
+    Options and preview for the import of points from the Level Up XP block.
+
+    Example context (json):
+    {
+        "actionurl": "https://example.com/course/format/pathway/xpimport.php",
+        "dashboardurl": "https://example.com/course/format/pathway/dashboard.php?courseid=2",
+        "courseid": 2,
+        "group": 0,
+        "percent": 100,
+        "maxpercent": 1000,
+        "mode": "add",
+        "modeadd": true,
+        "modenew": false,
+        "sesskey": "abc",
+        "groupselect": "",
+        "canimport": true,
+        "hasrows": true,
+        "rows": [
+            {
+                "userid": 3, "name": "Sam Learner", "points": 420, "earned": 35, "imported": 0, "import": 420,
+                "total": 455, "level": 4, "skipped": false
+            }
+        ],
+        "importcount": 1,
+        "hasimport": true,
+        "pagingbar": "",
+        "importedcount": 1,
+        "hasimported": true,
+        "undourl": "https://example.com/course/format/pathway/xpimport.php?courseid=2&action=undo"
+    }
+}}
+<div class="format-pathway pathway-xpimport">
+    <p><a href="{{dashboardurl}}">{{#str}} xpimportback, format_pathway {{/str}}</a></p>
+    {{#canimport}}
+    <p>{{#str}} xpimportintro, format_pathway {{/str}}</p>
+    <ul>
+        <li>{{#str}} xpimportnotetotal, format_pathway {{/str}}</li>
+        <li>{{#str}} xpimportnotedouble, format_pathway {{/str}}</li>
+        <li>{{#str}} xpimportnoteblock, format_pathway {{/str}}</li>
+    </ul>
+    {{/canimport}}
+    {{#groupselect}}<div class="mb-3">{{{groupselect}}}</div>{{/groupselect}}
+
+    {{#canimport}}
+    <section class="pathway-card" aria-labelledby="pathway-xpimport-options">
+        <h3 id="pathway-xpimport-options">{{#str}} xpimportoptions, format_pathway {{/str}}</h3>
+        <form action="{{actionurl}}" method="get">
+            <input type="hidden" name="courseid" value="{{courseid}}">
+            <input type="hidden" name="group" value="{{group}}">
+            <div class="mb-3">
+                <label class="form-label" for="pathway-xpimport-percent">{{#str}} xpimportpercent, format_pathway {{/str}}</label>
+                <input class="form-control pathway-xpimport-percent" type="number" id="pathway-xpimport-percent" name="percent" value="{{percent}}" min="1" max="{{maxpercent}}" required aria-describedby="pathway-xpimport-percenthelp">
+                <div class="form-text" id="pathway-xpimport-percenthelp">{{#str}} xpimportpercenthelp, format_pathway {{/str}}</div>
+            </div>
+            <div class="mb-3">
+                <label class="form-label" for="pathway-xpimport-mode">{{#str}} xpimportmode, format_pathway {{/str}}</label>
+                <select class="form-select pathway-xpimport-mode" id="pathway-xpimport-mode" name="mode">
+                    <option value="add"{{#modeadd}} selected{{/modeadd}}>{{#str}} xpimportmodeadd, format_pathway {{/str}}</option>
+                    <option value="new"{{#modenew}} selected{{/modenew}}>{{#str}} xpimportmodenew, format_pathway {{/str}}</option>
+                </select>
+            </div>
+            <button type="submit" class="btn btn-secondary">{{#str}} xpimportpreviewupdate, format_pathway {{/str}}</button>
+        </form>
+    </section>
+
+    <section class="pathway-card" aria-labelledby="pathway-xpimport-preview">
+        <h3 id="pathway-xpimport-preview">{{#str}} xpimportpreview, format_pathway {{/str}}</h3>
+        {{^hasrows}}<p>{{#str}} xpimportnopoints, format_pathway {{/str}}</p>{{/hasrows}}
+        {{#hasrows}}
+        <div class="table-responsive position-relative">
+            <table class="table table-hover align-middle generaltable">
+                <thead>
+                    <tr>
+                        <th scope="col">{{#str}} colname, format_pathway {{/str}}</th>
+                        <th scope="col">{{#str}} xpimportcolpoints, format_pathway {{/str}}</th>
+                        <th scope="col">{{#str}} xpimportcolearned, format_pathway {{/str}}</th>
+                        <th scope="col">{{#str}} xpimportcolimported, format_pathway {{/str}}</th>
+                        <th scope="col">{{#str}} xpimportcolimport, format_pathway {{/str}}</th>
+                        <th scope="col">{{#str}} xpimportcoltotal, format_pathway {{/str}}</th>
+                        <th scope="col">{{#str}} xpimportcollevel, format_pathway {{/str}}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {{#rows}}
+                    <tr>
+                        <th scope="row" class="pathway-xpimport-name">{{name}}</th>
+                        <td>{{points}}</td>
+                        <td>{{earned}}</td>
+                        <td>{{imported}}</td>
+                        <td>{{#skipped}}<span class="badge text-bg-secondary">{{#str}} xpimportskipped, format_pathway {{/str}}</span>{{/skipped}}{{^skipped}}{{import}}{{/skipped}}</td>
+                        <td>{{total}}</td>
+                        <td>{{level}}</td>
+                    </tr>
+                    {{/rows}}
+                </tbody>
+            </table>
+        </div>
+        {{{pagingbar}}}
+        <p>{{#str}} xpimportcount, format_pathway, {{importcount}} {{/str}}</p>
+        {{#hasimport}}
+        <form action="{{actionurl}}" method="post">
+            <input type="hidden" name="courseid" value="{{courseid}}">
+            <input type="hidden" name="group" value="{{group}}">
+            <input type="hidden" name="percent" value="{{percent}}">
+            <input type="hidden" name="mode" value="{{mode}}">
+            <input type="hidden" name="action" value="import">
+            <input type="hidden" name="sesskey" value="{{sesskey}}">
+            <button type="submit" class="btn btn-primary">{{#str}} xpimportstart, format_pathway {{/str}}</button>
+        </form>
+        {{/hasimport}}
+        {{/hasrows}}
+    </section>
+    {{/canimport}}
+
+    {{#hasimported}}
+    <section class="pathway-card" aria-labelledby="pathway-xpimport-undo">
+        <h3 id="pathway-xpimport-undo">{{#str}} xpimportundo, format_pathway {{/str}}</h3>
+        <p>{{#str}} xpimportundointro, format_pathway, {{importedcount}} {{/str}}</p>
+        <a class="btn btn-outline-danger" href="{{undourl}}">{{#str}} xpimportundo, format_pathway {{/str}}</a>
+    </section>
+    {{/hasimported}}
+</div>

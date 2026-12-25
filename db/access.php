@@ -37,7 +37,7 @@ $capabilities = [
         ],
     ],
     'format/pathway:manage' => [
-        'riskbitmask' => RISK_SPAM,
+        'riskbitmask' => RISK_SPAM | RISK_DATALOSS,
         'captype' => 'write',
         'contextlevel' => CONTEXT_COURSE,
         'archetypes' => [

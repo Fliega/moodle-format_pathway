@@ -1,5 +1,21 @@
 # Changelog
 
+## 1.0.0
+
+First stable release.
+
+- The Moodle App shows the path: units, the state of every activity, links to open them, and buttons to add an activity
+  to the weak spots or remove it. Before, the tab had an overview only.
+- The *Pathway* tab appears only in courses with this format. Before, it was offered in every course.
+- Names with curly brackets, such as `{{x}}`, are shown as written in the app.
+- The plugin has its own icon.
+- Teachers can import the points learners have in the Level Up XP block (`block_xp`) of the same course. The import is on
+  the teacher dashboard when the block is installed and learners have points. It has a preview, a conversion rate and an
+  option to leave out learners who already earned XP in Pathway.
+- Imported XP counts for the total, the level and the all time leaderboard, not for streaks, daily goals, weekly figures
+  and team challenges. A second import replaces the first, and an import can be removed again.
+- Imports and removals appear in the course logs. Course backups with user data include imported XP.
+
 ## 0.6.4
 
 - Grading a submission needs one query for the completion states of the learner instead of one for each activity.

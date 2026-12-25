@@ -150,10 +150,14 @@ class teamwork {
      */
     public function get_progress(stdClass $challenge, int $userid): array {
         global $DB;
-        $window = ['start' => (int) $challenge->timestart, 'end' => (int) $challenge->timeend];
+        $window = [
+            'start' => (int) $challenge->timestart,
+            'end' => (int) $challenge->timeend,
+            'import' => xpimport::REASON,
+        ];
         $total = (int) $DB->get_field_sql(
             'SELECT COALESCE(SUM(xp), 0) FROM {format_pathway_xp}
-              WHERE courseid = :courseid AND timecreated >= :start AND timecreated <= :end',
+              WHERE courseid = :courseid AND timecreated >= :start AND timecreated <= :end AND reason <> :import',
             ['courseid' => $this->course->id] + $window
         );
 
@@ -164,7 +168,7 @@ class teamwork {
                   JOIN {groups_members} gm ON gm.groupid = g.id
              LEFT JOIN {format_pathway_xp} x
                        ON x.userid = gm.userid AND x.courseid = g.courseid
-                          AND x.timecreated >= :start AND x.timecreated <= :end
+                          AND x.timecreated >= :start AND x.timecreated <= :end AND x.reason <> :import
                  WHERE g.courseid = :courseid AND g.id $insql
               GROUP BY g.id, g.name
               ORDER BY totalxp DESC, g.name ASC";

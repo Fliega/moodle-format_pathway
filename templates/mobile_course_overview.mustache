@@ -17,84 +17,101 @@
 {{!
     @template format_pathway/mobile_course_overview
 
-    The Pathway tab in the Moodle App (Ionic markup).
+    The Pathway tab in the Moodle App (Ionic markup, compiled by the app as Angular code).
+
+    Only fixed texts belong here. Names and figures come from CONTENT_OTHERDATA.view, see classes/output/mobile.php.
 
     Example context (json):
     {
-        "courseid": 2,
-        "ispathway": true,
-        "summary": {"xp": 135, "level": 2, "xptonext": 115, "streak": 3, "xptoday": 20, "goal": 30},
-        "hasnext": true,
-        "next": {"name": "Quiz one", "url": "https://example.com/mod/quiz/view.php?id=6"},
-        "hasreviews": true,
-        "reviews": [{"cmid": 5, "name": "Welcome page", "url": "https://example.com/mod/page/view.php?id=5"}],
-        "badgesearned": 1,
-        "badgestotal": 8,
-        "hasearnedbadges": true,
-        "earnedbadges": [{"name": "First step", "earneddate": "5/12/26"}],
-        "haschallenge": true,
-        "challenge": {"name": "Sprint week", "goalxp": 500, "totalxp": 240, "goalpct": 48, "hasboost": true, "boost": "2x"}
+        "ispathway": true
     }
 }}
 {{#ispathway}}
-<ion-list>
-    {{#summary}}
-    <ion-item>
+<ion-list class="pathway-app">
+    <ion-item class="ion-text-wrap">
+        <div class="pathway-app-level" slot="start" aria-hidden="true" [textContent]="CONTENT_OTHERDATA.view.summary.levelnumber"></div>
         <ion-label>
-            <h2>{{#str}} level, format_pathway, {{level}} {{/str}}</h2>
-            <p>{{#str}} xptonext, format_pathway, {{xptonext}} {{/str}}</p>
-            <p>{{#str}} streakdays, format_pathway, {{streak}} {{/str}}</p>
-            <p>{{#str}} goalprogress, format_pathway, { "xp": {{xptoday}}, "goal": {{goal}} } {{/str}}</p>
+            <h2 [textContent]="CONTENT_OTHERDATA.view.summary.level"></h2>
+            <p [textContent]="CONTENT_OTHERDATA.view.summary.xptonext"></p>
+            <p [textContent]="CONTENT_OTHERDATA.view.summary.streak"></p>
+            <p [textContent]="CONTENT_OTHERDATA.view.summary.goal"></p>
         </ion-label>
     </ion-item>
-    {{/summary}}
 
-    {{#hasnext}}
-    <ion-item core-link capture="true" href="{{next.url}}" detail="true">
+    <ion-item *ngIf="CONTENT_OTHERDATA.view.next &amp;&amp; CONTENT_OTHERDATA.view.next.url" core-link capture="true" [href]="CONTENT_OTHERDATA.view.next.url" button="true" detail="true" class="ion-text-wrap">
         <ion-label>
             <h3>{{#str}} continuebutton, format_pathway {{/str}}</h3>
-            <p>{{{next.name}}}</p>
+            <p><core-format-text [text]="CONTENT_OTHERDATA.view.next.name" contextLevel="course" [contextInstanceId]="CONTENT_OTHERDATA.view.courseid" [filter]="false"></core-format-text></p>
         </ion-label>
     </ion-item>
-    {{/hasnext}}
-
-    {{#hasreviews}}
-    <ion-item-divider><ion-label>{{#str}} mobiledue, format_pathway {{/str}}</ion-label></ion-item-divider>
-    {{#reviews}}
-    <ion-item>
-        <ion-label><h3>{{{name}}}</h3></ion-label>
-        <ion-button slot="end" size="small" color="success" core-site-plugins-call-ws name="format_pathway_submit_review" [params]="{courseid: {{courseid}}, cmid: {{cmid}}, remembered: true}" [preSets]="{getFromCache: false}" refreshOnSuccess="true">{{#str}} gotit, format_pathway {{/str}}</ion-button>
-        <ion-button slot="end" size="small" color="warning" core-site-plugins-call-ws name="format_pathway_submit_review" [params]="{courseid: {{courseid}}, cmid: {{cmid}}, remembered: false}" [preSets]="{getFromCache: false}" refreshOnSuccess="true">{{#str}} stillshaky, format_pathway {{/str}}</ion-button>
+    <ion-item *ngIf="CONTENT_OTHERDATA.view.allcomplete" class="ion-text-wrap">
+        <ion-icon name="fas-trophy" slot="start" aria-hidden="true"></ion-icon>
+        <ion-label><p>{{#str}} allcomplete, format_pathway {{/str}}</p></ion-label>
     </ion-item>
-    {{/reviews}}
-    {{/hasreviews}}
 
-    {{#haschallenge}}
-    {{#challenge}}
-    <ion-item-divider><ion-label>{{#str}} challenge, format_pathway {{/str}}</ion-label></ion-item-divider>
-    <ion-item>
-        <ion-label>
-            <h3>{{{name}}}</h3>
-            <p>{{#str}} challengeprogress, format_pathway, { "xp": {{totalxp}}, "goal": {{goalxp}} } {{/str}}</p>
-            {{#hasboost}}<p>{{#str}} challengeboost, format_pathway, {{boost}} {{/str}}</p>{{/hasboost}}
-        </ion-label>
+    <ng-container *ngIf="CONTENT_OTHERDATA.view.reviews.length">
+        <ion-item-divider><ion-label><h3>{{#str}} mobiledue, format_pathway {{/str}}</h3></ion-label></ion-item-divider>
+        <ion-item *ngFor="let item of CONTENT_OTHERDATA.view.reviews" class="ion-text-wrap">
+            <ion-label>
+                <p class="pathway-app-name"><core-format-text [text]="item.name" contextLevel="course" [contextInstanceId]="CONTENT_OTHERDATA.view.courseid" [filter]="false"></core-format-text></p>
+                <div class="pathway-app-actions">
+                    <ion-button size="small" color="success" core-site-plugins-call-ws name="format_pathway_submit_review" [params]="{courseid: CONTENT_OTHERDATA.view.courseid, cmid: item.cmid, remembered: true}" [preSets]="{getFromCache: false}" refreshOnSuccess="true">{{#str}} gotit, format_pathway {{/str}}</ion-button>
+                    <ion-button size="small" fill="outline" core-site-plugins-call-ws name="format_pathway_submit_review" [params]="{courseid: CONTENT_OTHERDATA.view.courseid, cmid: item.cmid, remembered: false}" [preSets]="{getFromCache: false}" refreshOnSuccess="true">{{#str}} stillshaky, format_pathway {{/str}}</ion-button>
+                </div>
+            </ion-label>
+        </ion-item>
+    </ng-container>
+
+    <ion-item *ngIf="!CONTENT_OTHERDATA.view.units.length" class="ion-text-wrap">
+        <ion-label><p>{{#str}} nocompletion, format_pathway {{/str}}</p></ion-label>
     </ion-item>
-    {{/challenge}}
-    {{/haschallenge}}
+    <ng-container *ngFor="let unit of CONTENT_OTHERDATA.view.units">
+        <ion-item-divider class="ion-text-wrap">
+            <ion-label>
+                <h3><core-format-text [text]="unit.name" contextLevel="course" [contextInstanceId]="CONTENT_OTHERDATA.view.courseid" [filter]="false"></core-format-text></h3>
+                <p [textContent]="unit.progress"></p>
+            </ion-label>
+        </ion-item-divider>
+        <ol class="pathway-app-trail">
+            <li *ngFor="let node of unit.nodes" [class]="node.classes">
+                <span class="pathway-app-circle" aria-hidden="true"><ion-icon [name]="node.icon"></ion-icon></span>
+                <div class="pathway-app-body">
+                    <a *ngIf="node.url" core-link capture="true" [href]="node.url" class="pathway-app-name"><core-format-text [text]="node.name" contextLevel="course" [contextInstanceId]="CONTENT_OTHERDATA.view.courseid" [filter]="false"></core-format-text></a>
+                    <span *ngIf="!node.url" class="pathway-app-name"><core-format-text [text]="node.name" contextLevel="course" [contextInstanceId]="CONTENT_OTHERDATA.view.courseid" [filter]="false"></core-format-text></span>
+                    <span class="pathway-app-state" [textContent]="node.statelabel"></span>
+                    <ion-button *ngIf="node.canflag &amp;&amp; !node.isflagged" size="small" fill="clear" core-site-plugins-call-ws name="format_pathway_toggle_review" [params]="{courseid: CONTENT_OTHERDATA.view.courseid, cmid: node.cmid, flag: true}" [preSets]="{getFromCache: false}" refreshOnSuccess="true">{{#str}} markreview, format_pathway {{/str}}</ion-button>
+                    <ion-button *ngIf="node.canflag &amp;&amp; node.isflagged" size="small" fill="clear" core-site-plugins-call-ws name="format_pathway_toggle_review" [params]="{courseid: CONTENT_OTHERDATA.view.courseid, cmid: node.cmid, flag: false}" [preSets]="{getFromCache: false}" refreshOnSuccess="true">{{#str}} unmarkreview, format_pathway {{/str}}</ion-button>
+                </div>
+            </li>
+        </ol>
+    </ng-container>
+
+    <ng-container *ngIf="CONTENT_OTHERDATA.view.challenge">
+        <ion-item-divider><ion-label><h3>{{#str}} challenge, format_pathway {{/str}}</h3></ion-label></ion-item-divider>
+        <ion-item class="ion-text-wrap">
+            <ion-label>
+                <p class="pathway-app-name"><core-format-text [text]="CONTENT_OTHERDATA.view.challenge.name" contextLevel="course" [contextInstanceId]="CONTENT_OTHERDATA.view.courseid" [filter]="false"></core-format-text></p>
+                <p [textContent]="CONTENT_OTHERDATA.view.challenge.progress"></p>
+                <p *ngIf="CONTENT_OTHERDATA.view.challenge.boost" [textContent]="CONTENT_OTHERDATA.view.challenge.boost"></p>
+            </ion-label>
+        </ion-item>
+    </ng-container>
 
     <ion-item-divider>
-        <ion-label>{{#str}} badges, format_pathway {{/str}} ({{#str}} badgesearned, format_pathway, { "earned": {{badgesearned}}, "total": {{badgestotal}} } {{/str}})</ion-label>
-    </ion-item-divider>
-    {{#earnedbadges}}
-    <ion-item>
         <ion-label>
-            <h3>{{name}}</h3>
-            <p>{{#str}} earnedon, format_pathway, {{earneddate}} {{/str}}</p>
+            <h3>{{#str}} badges, format_pathway {{/str}}</h3>
+            <p [textContent]="CONTENT_OTHERDATA.view.badgesearned"></p>
+        </ion-label>
+    </ion-item-divider>
+    <ion-item *ngFor="let badge of CONTENT_OTHERDATA.view.badges" class="ion-text-wrap">
+        <ion-icon name="fas-medal" slot="start" aria-hidden="true"></ion-icon>
+        <ion-label>
+            <p class="pathway-app-name" [textContent]="badge.name"></p>
+            <p [textContent]="badge.earned"></p>
         </ion-label>
     </ion-item>
-    {{/earnedbadges}}
 </ion-list>
 {{/ispathway}}
 {{^ispathway}}
-<ion-item><ion-label class="ion-text-wrap">{{#str}} notpathway, format_pathway {{/str}}</ion-label></ion-item>
+<ion-item class="ion-text-wrap"><ion-label>{{#str}} notpathway, format_pathway {{/str}}</ion-label></ion-item>
 {{/ispathway}}

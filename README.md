@@ -3,6 +3,9 @@
 A course format that presents a course as a single path of activities and adds progress tracking, spaced review of
 difficult activities, study plans and a dashboard for teachers.
 
+> Looking for a more advanced course format? Try [Skill tree](https://github.com/Fliega/moodle-format_skilltree)
+> (`format_skilltree`), which shows sections as a map with prerequisites.
+
 [![CI](https://github.com/Fliega/moodle-format_pathway/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Fliega/moodle-format_pathway/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/Fliega/moodle-format_pathway?include_prereleases&label=release)](https://github.com/Fliega/moodle-format_pathway/releases)
 ![Moodle 5.0 to 5.3](https://img.shields.io/badge/Moodle-5.0%20to%205.3-f98012)
@@ -23,9 +26,6 @@ Teachers see who has not started, who has become inactive and which activities c
 The format builds on Moodle activity completion. Every activity with completion tracking becomes a stop on the path, and
 in editing mode the standard Moodle course editor is shown. No other plugin or external service is needed.
 
-> **Status:** This is an alpha release. Features and settings can still change between releases. Test it on a staging
-> site before using it in production.
-
 ## Features
 
 ### Learners
@@ -37,7 +37,8 @@ in editing mode the standard Moodle course editor is shown. No other plugin or e
 - Eight achievements, which can be linked to Moodle course badges
 - Optional leaderboard for the last 7 days and all time. Learners have to join it and can use a nickname.
 - Review reminders, at most one message a day, by email or notification according to the preferences of the learner
-- A *Pathway* tab in the Moodle App with progress, next activity, due reviews, active challenge and achievements
+- The path in the Moodle App, in a *Pathway* tab: open activities, mark them for review, answer reviews that are due, and
+  see progress, the active challenge and achievements
 
 ### Teachers
 
@@ -46,11 +47,13 @@ in editing mode the standard Moodle course editor is shown. No other plugin or e
 - Group filter, and downloads as CSV, Excel, ODS and the other data formats enabled on the site
 - Team challenges: a shared XP goal within a time window, with an optional multiplier of 1.5, 2 or 3. In courses with
   groups, each group is a team.
+- Import of points from the [Level Up XP](https://github.com/FMCorz/moodle-block_xp) block (`block_xp`), if it is
+  installed, with a preview and the option to remove the import again
 - Optional path locking, so that activities unlock in order. Activities in the review queue do not block progress.
 
 ## Screenshots
 
-The images were taken with an earlier alpha release. Details such as icons and table columns differ in the current
+The images were taken with an earlier release. Details such as icons and table columns differ in the current
 version.
 
 **Path with completed activities, an activity to review, the next activity and an available activity**
@@ -86,8 +89,8 @@ version.
 | Moodle | 5.0 to 5.3 LTS |
 | PHP | 8.2 or later, as required by the Moodle release |
 | Databases | PostgreSQL and MariaDB (tested) |
-| Release | 0.6.4 (alpha) |
-| Dependencies | None |
+| Release | 1.0.0 (stable) |
+| Dependencies | None. Optional: `block_xp`, to import its points (tested with 21.1) |
 
 ## Installation
 
@@ -124,6 +127,7 @@ Reminders are sent by the scheduled task *Send review reminders*, which runs dai
 - *Got it* moves an item to the next review interval, and after the last interval it leaves the queue. *Still shaky*
   returns it to the first interval.
 - Grades that are hidden from the learner do not affect XP or the review queue.
+- XP imported from the Level Up XP block counts for the total, the level and the all time leaderboard only.
 
 The [guide](docs/GUIDE.md) lists the conditions of each achievement and the rules for challenges.
 
@@ -132,7 +136,7 @@ The [guide](docs/GUIDE.md) lists the conditions of each achievement and the rule
 | Capability | Default roles | Purpose |
 | --- | --- | --- |
 | `format/pathway:viewdashboard` | Non-editing teacher, editing teacher, manager | Open the teacher dashboard |
-| `format/pathway:manage` | Editing teacher, manager | Create and delete team challenges; with `moodle/badges:awardbadge`, also link achievements to badges |
+| `format/pathway:manage` | Editing teacher, manager | Create and delete team challenges; import points, together with `block/xp:viewreport`; with `moodle/badges:awardbadge`, also link achievements to badges |
 
 ## Web services
 
@@ -169,14 +173,12 @@ for reduced motion.
 
 ## Known limitations
 
-- The Moodle App shows the overview tab. The path itself is available in the browser only.
+- The study plan and the leaderboard are available in the browser only, not in the Moodle App.
 - Activities without completion tracking do not appear on the path.
+- The import from the Level Up XP block takes the total of each learner, not the history, rules, level names or badges
+  of the block. It is not possible when the block counts points for the whole site.
 - If several challenges run at the same time, learners see the one that ends first. The highest multiplier applies;
   multipliers are not combined.
-
-## Roadmap
-
-- The path in the Moodle App, in addition to the overview tab
 
 ## Support and contributing
 

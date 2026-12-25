@@ -2,6 +2,16 @@
 
 Notes for site administrators and developers. Moodle runs the database upgrade steps automatically.
 
+## 1.0.0
+
+- `format_pathway_xp.reason` can have the new value `import`: at most one row per learner and course, with `cmid` 0. Own
+  reports on activity or XP over time should leave these rows out.
+- `format/pathway:manage` also covers the import from the Level Up XP block and has the additional risk flag for data loss.
+- New events `\format_pathway\event\xp_imported` and `\format_pathway\event\xp_import_removed`.
+- The *Pathway* tab of the Moodle App has an `init` method and its own stylesheet (`mobile.css`). Themes or plugins that
+  override `templates/mobile_course_overview.mustache` have to be adapted: data now comes from `CONTENT_OTHERDATA.view`.
+- No change to the database structure. The Level Up XP block stays optional.
+
 ## 0.6.1
 
 - Editing the badge links on the teacher dashboard needs `moodle/badges:awardbadge` in addition to `format/pathway:manage`.
