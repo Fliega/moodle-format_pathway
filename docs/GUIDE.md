@@ -172,5 +172,7 @@ preference, so that nobody receives two in a day. When a course is deleted, its 
 
 Course backups always include team challenges and badge links. With user data, they also include XP, weak spots, study
 plans, achievements and leaderboard membership. XP and weak spots that belong to an activity are restored against the
-new copy of that activity. A badge link is kept only if the linked course badge was restored too. When restoring into an
-existing course, an existing plan, leaderboard entry or achievement of a learner is left unchanged.
+new copy of that activity. XP from activities that were deleted before the backup is included as well. An activity
+restored from the recycle bin gets the XP earned in it back. A badge link is kept only if the linked course badge was
+restored too. When restoring into an existing course, an existing plan, leaderboard entry or achievement of a learner is
+left unchanged.
