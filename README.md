@@ -86,7 +86,7 @@ version.
 | Moodle | 5.0 to 5.3 LTS |
 | PHP | 8.2 or later, as required by the Moodle release |
 | Databases | PostgreSQL and MariaDB (tested) |
-| Release | 0.6.1 (alpha) |
+| Release | 0.6.4 (alpha) |
 | Dependencies | None |
 
 ## Installation

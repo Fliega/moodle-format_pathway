@@ -37,6 +37,9 @@ class manager {
     /** @var int The learner. */
     private int $userid;
 
+    /** @var \DateTimeZone|null Timezone of the learner, read on first use. */
+    private ?\DateTimeZone $timezone = null;
+
     /**
      * Constructor.
      *
@@ -109,9 +112,11 @@ class manager {
      * @return string
      */
     private function day_of(int $time): string {
-        $user = \core_user::get_user($this->userid);
-        $timezone = new \DateTimeZone(\core_date::get_user_timezone($user));
-        return (new \DateTimeImmutable('@' . $time))->setTimezone($timezone)->format('Y-m-d');
+        if ($this->timezone === null) {
+            $user = \core_user::get_user($this->userid);
+            $this->timezone = new \DateTimeZone(\core_date::get_user_timezone($user));
+        }
+        return (new \DateTimeImmutable('@' . $time))->setTimezone($this->timezone)->format('Y-m-d');
     }
 
     /**
@@ -123,6 +128,25 @@ class manager {
         global $CFG;
         require_once($CFG->libdir . '/completionlib.php');
         return new completion_info($this->course);
+    }
+
+    /**
+     * Completion states of the learner in this course, read at once.
+     *
+     * Core caches completion data of the current user only, so asking it for each activity costs a query
+     * per activity whenever a teacher grades.
+     *
+     * @return array<int, int> Completion state keyed by course module id; activities without one are missing.
+     */
+    private function get_completion_states(): array {
+        global $DB;
+        return array_map('intval', $DB->get_records_sql_menu(
+            'SELECT cmc.coursemoduleid, cmc.completionstate
+               FROM {course_modules_completion} cmc
+               JOIN {course_modules} cm ON cm.id = cmc.coursemoduleid
+              WHERE cm.course = :courseid AND cmc.userid = :userid',
+            ['courseid' => $this->course->id, 'userid' => $this->userid]
+        ));
     }
 
     /**
@@ -144,6 +168,7 @@ class manager {
         $format = course_get_format($this->course);
         $options = $this->get_options();
         $inreview = $this->get_review_records();
+        $states = $this->get_completion_states();
         $canflag = $this->is_participant();
         $sections = $modinfo->get_sections();
         $icons = [
@@ -167,9 +192,9 @@ class manager {
                 if (!$cm->uservisible || !$cm->is_visible_on_course_page() || $cm->completion == COMPLETION_TRACKING_NONE) {
                     continue;
                 }
-                $data = $completion->get_data($cm, false, $this->userid);
-                $completed = in_array((int) $data->completionstate, [COMPLETION_COMPLETE, COMPLETION_COMPLETE_PASS]);
-                $failed = (int) $data->completionstate === COMPLETION_COMPLETE_FAIL;
+                $completionstate = $states[$cm->id] ?? COMPLETION_INCOMPLETE;
+                $completed = in_array($completionstate, [COMPLETION_COMPLETE, COMPLETION_COMPLETE_PASS]);
+                $failed = $completionstate === COMPLETION_COMPLETE_FAIL;
                 $locked = $options['lock'] && !engine::unlocks($previous);
                 $state = engine::classify($completed, $failed, isset($inreview[$cm->id]), $locked);
                 $previous = $state;

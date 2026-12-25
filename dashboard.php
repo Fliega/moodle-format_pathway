@@ -39,6 +39,7 @@ $groupid = optional_param('group', 0, PARAM_INT);
 $action = optional_param('action', '', PARAM_ALPHA);
 
 $course = get_course($courseid);
+$PAGE->set_url('/course/format/pathway/dashboard.php', ['courseid' => $courseid]);
 require_login($course);
 $context = context_course::instance($courseid);
 require_capability('format/pathway:viewdashboard', $context);

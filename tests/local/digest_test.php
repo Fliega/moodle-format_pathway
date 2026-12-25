@@ -56,7 +56,7 @@ final class digest_test extends \advanced_testcase {
     public function test_sends_once_a_day(): void {
         $this->resetAfterTest();
         $this->preventResetByRollback();
-        [$course, $learner, $page] = $this->seed();
+        [$course, $learner, $page] = $this->seed(['fullname' => 'Biology & Chemistry']);
         $sink = $this->redirectMessages();
 
         $this->assertSame(1, (new digest())->send_all(time()));
@@ -66,6 +66,8 @@ final class digest_test extends \advanced_testcase {
         $this->assertSame('format_pathway', $messages[0]->component);
         $this->assertSame('You have 1 review due', $messages[0]->subject);
         $this->assertStringContainsString('Fractions recap', $messages[0]->fullmessage);
+        $this->assertStringContainsString('Biology & Chemistry', $messages[0]->fullmessage);
+        $this->assertSame('Biology & Chemistry', $messages[0]->contexturlname);
         $this->assertStringContainsString('id=' . $page->cmid, $messages[0]->fullmessagehtml);
         $this->assertStringContainsString('/course/view.php?id=' . $course->id, $messages[0]->contexturl);
 
