@@ -128,7 +128,8 @@ class dashboard {
         $cms = get_fast_modinfo($this->course)->get_cms();
         $rows = [];
         foreach ($records as $record) {
-            if (!isset($cms[$record->cmid])) {
+            // With the recycle bin on, a deleted activity stays in the course until a task has removed it.
+            if (!isset($cms[$record->cmid]) || $cms[$record->cmid]->deletioninprogress) {
                 continue;
             }
             $cm = $cms[$record->cmid];
