@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.6.2
+
+- Teachers can delete a unit in the course editor: the actions menu of a section offers *Delete*. The first section
+  stays protected.
+- Deleting a unit removes its activities from the weak spots. Learners keep the XP and achievements they earned there.
+- The teacher dashboard no longer lists an activity among the weak spots while the recycle bin is still deleting it.
+- Added the texts for hiding and showing a section that the course editor asks the format for.
+
 ## 0.6.1
 
 Security release. Updating is recommended for every site.

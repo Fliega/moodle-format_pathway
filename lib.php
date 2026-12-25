@@ -123,6 +123,18 @@ class format_pathway extends core_courseformat\base {
     }
 
     /**
+     * Whether this format allows to delete sections.
+     *
+     * Do not call this function directly, instead use course_can_delete_section().
+     *
+     * @param int|stdClass|section_info $section Section object or number.
+     * @return bool
+     */
+    public function can_delete_section($section) {
+        return true;
+    }
+
+    /**
      * Removes Pathway data when the course is deleted or its contents are reset by a restore.
      */
     public function delete_format_data() {

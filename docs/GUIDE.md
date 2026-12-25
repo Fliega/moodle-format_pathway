@@ -77,6 +77,9 @@ only. The *Moodle app web service* has to be enabled on the site.
 
 With editing turned on, the course page shows the standard Moodle course editor.
 
+To delete a unit, open its actions menu there and select *Delete*. Its activities are deleted with it and disappear from
+the weak spots of the learners; XP and achievements already earned remain. The first section cannot be deleted.
+
 ### Creating a team challenge
 
 A challenge is an XP goal for the whole class within a time window. It needs the capability `format/pathway:manage`,
@@ -145,11 +148,11 @@ npx grunt amd --root=course/format/pathway
 ## Tests
 
 - **PHPUnit** (`tests/`): rules engine, manager and observer, web services, privacy provider, badge links (including
-  issuing a course badge), backup and restore, course deletion, dashboard downloads and review reminders. Run them with
-  `vendor/bin/phpunit --testsuite format_pathway_testsuite`.
-- **Behat** (`tests/behat/pathway.feature`): empty path, XP and an achievement after completing an activity, marking for
-  review and reviewing, joining the leaderboard, switching the leaderboard off, the teacher dashboard, and a team
-  challenge on the course page.
+  issuing a course badge), backup and restore, course and unit deletion, dashboard downloads and review reminders. Run
+  them with `vendor/bin/phpunit --testsuite format_pathway_testsuite`.
+- **Behat** (`tests/behat/`): deleting a unit as a teacher, empty path, XP and an achievement after completing an
+  activity, marking for review and reviewing, joining the leaderboard, switching the leaderboard off, the teacher
+  dashboard, and a team challenge on the course page.
 
 Both run in continuous integration for every push to `main` and every pull request.
 

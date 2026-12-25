@@ -255,7 +255,13 @@ final class manager_test extends \advanced_testcase {
         $this->resetAfterTest();
         [$course, $learner, $cmids] = $this->create_course(1);
         (new manager($course, (int) $learner->id))->add_review($cmids[0]);
-        course_delete_module($cmids[0], false);
+        $actions = \core_courseformat\formatactions::cm($course);
+        if (method_exists($actions, 'delete')) {
+            $actions->delete($cmids[0]);
+        } else {
+            // Moodle 5.1 and earlier.
+            course_delete_module($cmids[0]);
+        }
         $this->assertSame(0, $DB->count_records('format_pathway_review'));
     }
 
