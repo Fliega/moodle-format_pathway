@@ -542,4 +542,32 @@ final class manager_test extends \advanced_testcase {
         $names = array_column((new manager($course, (int) $other->id))->get_leaderboard()['alltime'], 'name');
         $this->assertSame(['User ' . $other->id], $names);
     }
+
+    /**
+     * Reading the trail and the XP of another person, as happens when a teacher grades, needs no own query per activity.
+     */
+    public function test_queries_do_not_grow_with_the_course(): void {
+        global $DB;
+        $this->resetAfterTest();
+        $reads = [];
+        foreach ([2, 12] as $pages) {
+            [$course, $learner, $cmids] = $this->create_course($pages);
+            foreach ($cmids as $cmid) {
+                $this->complete($course, $learner, $cmid);
+            }
+            $this->setAdminUser();
+            $manager = new manager($course, (int) $learner->id);
+            $manager->get_path();
+
+            $manager = new manager($course, (int) $learner->id);
+            $before = $DB->perf_get_reads();
+            $path = $manager->get_path();
+            $summary = $manager->get_summary();
+            $reads[] = $DB->perf_get_reads() - $before;
+            $this->assertSame($pages, $path['done']);
+            $this->assertSame(10 * $pages, $summary['xp']);
+        }
+        // Core checks the access flags of another person once per activity; nothing may come on top of that.
+        $this->assertLessThanOrEqual(10, $reads[1] - $reads[0]);
+    }
 }

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.6.4
+
+- Grading a submission needs one query for the completion states of the learner instead of one for each activity.
+- Digests no longer show codes such as `&amp;` in the names of courses and activities.
+- The dashboard keeps its address when the login has expired, and the path stays inside the page on phones.
+
 ## 0.6.3
 
 - Course backups with user data include the XP learners earned in activities that were deleted later. Before, this XP was

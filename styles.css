@@ -209,7 +209,8 @@
     position: relative;
     display: flex;
     justify-content: center;
-    margin: 0 0 1.5rem;
+    width: fit-content;
+    margin: 0 auto 1.5rem;
     transform: translateX(calc((var(--shift, 0) - 2) * var(--pathway-shift)));
 }
 

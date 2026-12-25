@@ -186,7 +186,7 @@ class digest {
         $text = $intro . "\n";
         $html = \html_writer::tag('p', s($intro));
         foreach ($sections as $section) {
-            $text .= "\n" . $section['name'] . "\n";
+            $text .= "\n" . html_to_text($section['name'], 0, false) . "\n";
             $items = '';
             foreach ($section['activities'] as $activity) {
                 $text .= '- ' . html_to_text($activity['name'], 0, false) . ': ' . $activity['url'] . "\n";
@@ -210,7 +210,7 @@ class digest {
         if (count($sections) === 1) {
             $message->courseid = $sections[0]['courseid'];
             $message->contexturl = $sections[0]['url'];
-            $message->contexturlname = $sections[0]['name'];
+            $message->contexturlname = html_to_text($sections[0]['name'], 0, false);
         } else {
             $message->courseid = SITEID;
             $message->contexturl = (new moodle_url('/my/courses.php'))->out(false);
