@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.6.3
+
+- Course backups with user data include the XP learners earned in activities that were deleted later. Before, this XP was
+  missing in the restored course.
+- Restoring an activity from the recycle bin links the XP learners kept to the restored activity. Before, they received
+  it a second time.
+
 ## 0.6.2
 
 - Teachers can delete a unit in the course editor: the actions menu of a section offers *Delete*. The first section

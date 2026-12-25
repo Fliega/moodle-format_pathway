@@ -115,7 +115,7 @@ class restore_format_pathway_plugin extends restore_format_plugin {
     }
 
     /**
-     * Restores one course-wide XP ledger entry (not tied to an activity).
+     * Restores one XP ledger entry without an activity, mostly earned in an activity that was deleted later.
      *
      * @param array|stdClass $data Backup data.
      */
@@ -195,7 +195,38 @@ class restore_format_pathway_plugin extends restore_format_plugin {
      * @param array|stdClass $data Backup data.
      */
     public function process_format_pathway_modulexp($data) {
-        $this->restore_xp((object) $data, (int) $this->task->get_moduleid());
+        $data = (object) $data;
+        if (!$this->reattach_xp($data)) {
+            $this->restore_xp($data, (int) $this->task->get_moduleid());
+        }
+    }
+
+    /**
+     * Learners keep the XP of a deleted activity. When that activity comes back into the same course, for example from
+     * the recycle bin, the entry is linked to the restored activity instead of being added a second time.
+     *
+     * @param stdClass $data Backup data.
+     * @return bool Whether an existing entry was linked.
+     */
+    protected function reattach_xp(stdClass $data): bool {
+        global $DB;
+        $oldcmid = (int) $this->task->get_old_moduleid();
+        $userid = $this->get_mappingid('user', $data->userid);
+        if (!$userid || !$this->task->is_samesite() || $DB->record_exists('course_modules', ['id' => $oldcmid])) {
+            return false;
+        }
+        $entries = $DB->get_records('format_pathway_xp', [
+            'courseid' => $this->task->get_courseid(),
+            'userid' => $userid,
+            'cmid' => $oldcmid,
+            'reason' => $data->reason,
+            'timecreated' => (int) $data->timecreated,
+        ], 'id ASC', 'id', 0, 1);
+        if (!$entries) {
+            return false;
+        }
+        $DB->set_field('format_pathway_xp', 'cmid', (int) $this->task->get_moduleid(), ['id' => key($entries)]);
+        return true;
     }
 
     /**
@@ -250,10 +281,11 @@ class restore_format_pathway_plugin extends restore_format_plugin {
     }
 
     /**
-     * Inserts one XP ledger entry for a mapped learner; completion XP is kept once per activity.
+     * Inserts one XP ledger entry for a mapped learner; completion XP is kept once per activity. Entries without an
+     * activity come from different deleted activities, so all of them are kept.
      *
      * @param stdClass $data Backup data.
-     * @param int $cmid New course module id, or 0 for course-wide XP.
+     * @param int $cmid New course module id, or 0 for XP without an activity.
      */
     protected function restore_xp(stdClass $data, int $cmid): void {
         global $DB;
@@ -266,7 +298,7 @@ class restore_format_pathway_plugin extends restore_format_plugin {
             'cmid' => $cmid,
             'reason' => $data->reason,
         ];
-        if ($data->reason === 'completion' && $DB->record_exists('format_pathway_xp', $record)) {
+        if ($cmid && $data->reason === 'completion' && $DB->record_exists('format_pathway_xp', $record)) {
             return;
         }
         $DB->insert_record('format_pathway_xp', (object) ($record + [

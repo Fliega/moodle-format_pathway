@@ -28,7 +28,8 @@
  * Adds Pathway course settings and learner progress to course and activity backups.
  *
  * Course level: team challenges and the badge map (always), plus learner study plans, earned
- * achievements, leaderboard membership and course-wide XP when user data is included.
+ * achievements, leaderboard membership and XP without an activity when user data is included. That XP was
+ * mostly earned in activities that have been deleted since.
  * Activity level: XP earned on the activity and its weak spot review state, when user data is included.
  *
  * @package    format_pathway
@@ -73,10 +74,12 @@ class backup_format_pathway_plugin extends backup_format_plugin {
         $wrapper->add_child($xps);
         $xps->add_child($xp);
         $xp->set_source_sql(
-            'SELECT id, userid, xp, bonusxp, reason, timecreated
-               FROM {format_pathway_xp}
-              WHERE courseid = ? AND cmid = 0
-           ORDER BY id ASC',
+            // Activities that are still being deleted are not part of a backup, so their XP belongs here as well.
+            'SELECT x.id, x.userid, x.xp, x.bonusxp, x.reason, x.timecreated
+               FROM {format_pathway_xp} x
+          LEFT JOIN {course_modules} cm ON cm.id = x.cmid AND cm.course = x.courseid AND cm.deletioninprogress = 0
+              WHERE x.courseid = ? AND cm.id IS NULL
+           ORDER BY x.id ASC',
             [backup::VAR_COURSEID]
         );
         $xp->annotate_ids('user', 'userid');

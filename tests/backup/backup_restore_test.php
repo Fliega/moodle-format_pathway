@@ -37,6 +37,7 @@ final class backup_restore_test extends \advanced_testcase {
     public static function setUpBeforeClass(): void {
         global $CFG;
         parent::setUpBeforeClass();
+        require_once($CFG->dirroot . '/course/lib.php');
         require_once($CFG->dirroot . '/backup/util/includes/backup_includes.php');
         require_once($CFG->dirroot . '/backup/util/includes/restore_includes.php');
     }
@@ -143,6 +144,72 @@ final class backup_restore_test extends \advanced_testcase {
 
         // The original course is untouched.
         $this->assertTrue($DB->record_exists('format_pathway_review', ['userid' => $learner->id, 'cmid' => $page->cmid]));
+    }
+
+    /**
+     * XP earned in activities that were deleted, or are being deleted, survives a backup, also over two generations.
+     */
+    public function test_xp_of_deleted_activities(): void {
+        global $DB;
+        $this->resetAfterTest();
+        $this->setAdminUser();
+        set_config('coursebinenable', 0, 'tool_recyclebin');
+        [$course, $learner] = $this->seed();
+        $manager = new manager(get_course($course->id), (int) $learner->id);
+        $cmids = [];
+        foreach ([1, 1, 2] as $section) {
+            $page = $this->getDataGenerator()->create_module('page', ['course' => $course->id, 'section' => $section]);
+            $manager->award_xp((int) $page->cmid, 10, 'completion');
+            $cmids[] = $page->cmid;
+        }
+        // All entries of the same moment, as after a bulk completion.
+        $DB->set_field('format_pathway_xp', 'timecreated', time(), ['courseid' => $course->id]);
+        course_delete_section($course, 1);
+        $DB->set_field('course_modules', 'deletioninprogress', 1, ['id' => $cmids[2]]);
+        rebuild_course_cache($course->id, true);
+        $total = $manager->get_summary()['xp'];
+        // The seeded challenge runs at 1.5x: 60 + 23 XP of the seed and three times 15 XP.
+        $this->assertSame(128, $total);
+
+        $newcourseid = $this->backup_and_restore($course, true);
+
+        $this->assertSame($total, (new manager(get_course($newcourseid), (int) $learner->id))->get_summary()['xp']);
+        $key = ['courseid' => $newcourseid, 'userid' => $learner->id, 'reason' => 'completion'];
+        $this->assertSame(3, $DB->count_records('format_pathway_xp', $key + ['cmid' => 0]));
+        $this->assertSame(4, $DB->count_records('format_pathway_xp', $key));
+
+        $thirdcourseid = $this->backup_and_restore(get_course($newcourseid), true);
+        $this->assertSame($total, (new manager(get_course($thirdcourseid), (int) $learner->id))->get_summary()['xp']);
+    }
+
+    /**
+     * An activity restored from the recycle bin takes its XP back instead of adding it a second time.
+     */
+    public function test_xp_after_recycle_bin(): void {
+        global $DB;
+        $this->resetAfterTest();
+        $this->setAdminUser();
+        set_config('coursebinenable', 1, 'tool_recyclebin');
+        [$course, $learner] = $this->seed();
+        $page = $this->getDataGenerator()->create_module('page', ['course' => $course->id, 'section' => 1]);
+        $manager = new manager(get_course($course->id), (int) $learner->id);
+        $manager->award_xp((int) $page->cmid, 10, 'completion');
+        $total = $manager->get_summary()['xp'];
+
+        course_delete_section($course, 1);
+        $this->assertSame($total, $manager->get_summary()['xp']);
+        $bin = new \tool_recyclebin\course_bin($course->id);
+        $items = $bin->get_items();
+        $this->assertCount(1, $items);
+        $bin->restore_item(reset($items));
+
+        $this->assertSame($total, $manager->get_summary()['xp']);
+        $this->assertFalse($DB->record_exists('format_pathway_xp', ['cmid' => $page->cmid]));
+        $this->assertSame(2, $DB->count_records_select(
+            'format_pathway_xp',
+            'courseid = ? AND reason = ? AND cmid <> 0',
+            [$course->id, 'completion']
+        ));
     }
 
     /**
