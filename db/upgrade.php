@@ -124,5 +124,25 @@ function xmldb_format_pathway_upgrade($oldversion) {
         upgrade_plugin_savepoint(true, 2026121900, 'format', 'pathway');
     }
 
+    if ($oldversion < 2026122700) {
+        // Two pages opened at the same moment could award the XP of one completed activity twice. Keep the first award.
+        // Entries without an activity belong to deleted ones and are all different.
+        $copies = $DB->get_records_sql(
+            "SELECT MIN(id) AS firstid, courseid, userid, cmid
+               FROM {format_pathway_xp}
+              WHERE reason = 'completion' AND cmid > 0
+           GROUP BY courseid, userid, cmid
+             HAVING COUNT(id) > 1"
+        );
+        foreach ($copies as $copy) {
+            $DB->delete_records_select(
+                'format_pathway_xp',
+                "reason = 'completion' AND courseid = :courseid AND userid = :userid AND cmid = :cmid AND id > :firstid",
+                (array) $copy
+            );
+        }
+        upgrade_plugin_savepoint(true, 2026122700, 'format', 'pathway');
+    }
+
     return true;
 }

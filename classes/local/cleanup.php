@@ -37,6 +37,35 @@ class cleanup {
     ];
 
     /**
+     * Deletes what learners earned in a course that was reset, and everything of people who are no longer enrolled.
+     *
+     * Imported XP and study plans of people who stay in the course do not come from its completion data and are kept.
+     *
+     * @param int $courseid Course id.
+     */
+    public static function reset_progress(int $courseid): void {
+        global $DB;
+        $transaction = $DB->start_delegated_transaction();
+        $DB->delete_records('format_pathway_review', ['courseid' => $courseid]);
+        $DB->delete_records('format_pathway_badge', ['courseid' => $courseid]);
+        $DB->delete_records_select(
+            'format_pathway_xp',
+            'courseid = :courseid AND reason <> :import',
+            ['courseid' => $courseid, 'import' => xpimport::REASON]
+        );
+        foreach (['format_pathway_xp', 'format_pathway_plan', 'format_pathway_board'] as $table) {
+            $DB->delete_records_select(
+                $table,
+                'courseid = :courseid AND userid NOT IN (
+                    SELECT ue.userid FROM {user_enrolments} ue JOIN {enrol} e ON e.id = ue.enrolid WHERE e.courseid = :enrolcourseid
+                )',
+                ['courseid' => $courseid, 'enrolcourseid' => $courseid]
+            );
+        }
+        $transaction->allow_commit();
+    }
+
+    /**
      * Deletes all Pathway rows of one course: learner progress, challenges and the badge map.
      *
      * @param int $courseid Course id.

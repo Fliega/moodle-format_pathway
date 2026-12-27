@@ -40,7 +40,7 @@ class set_leaderboard extends external_api {
         return new external_function_parameters([
             'courseid' => new external_value(PARAM_INT, 'Course id'),
             'joined' => new external_value(PARAM_BOOL, 'Whether the learner takes part'),
-            'nickname' => new external_value(PARAM_TEXT, 'Optional nickname', VALUE_DEFAULT, ''),
+            'nickname' => new external_value(PARAM_RAW, 'Optional nickname', VALUE_DEFAULT, ''),
         ]);
     }
 

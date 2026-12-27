@@ -157,6 +157,7 @@ class manager {
     public function get_path(): array {
         global $CFG;
         require_once($CFG->libdir . '/completionlib.php');
+        require_once($CFG->dirroot . '/course/lib.php');
 
         $result = ['units' => [], 'next' => null, 'total' => 0, 'done' => 0];
         $completion = $this->get_completion_info();
@@ -170,7 +171,7 @@ class manager {
         $inreview = $this->get_review_records();
         $states = $this->get_completion_states();
         $canflag = $this->is_participant();
-        $sections = $modinfo->get_sections();
+        $cantoggle = $canflag && $completion->is_tracked_user($this->userid);
         $icons = [
             'done' => 'fa-check',
             'weak' => 'fa-rotate-right',
@@ -179,7 +180,9 @@ class manager {
             'todo' => 'fa-star',
         ];
 
+        // An open stop in a subsection holds up the rest of its subsection only, not the stops after it.
         $previous = null;
+        $previousinmain = null;
         $index = 0;
         $number = 0;
         foreach ($modinfo->get_section_info_all() as $section) {
@@ -187,17 +190,21 @@ class manager {
                 continue;
             }
             $nodes = [];
-            foreach ($sections[$section->section] ?? [] as $cmid) {
-                $cm = $modinfo->get_cm($cmid);
+            $anchor = 0;
+            foreach ($this->get_section_cms($modinfo, $section) as $cm) {
                 if (!$cm->uservisible || !$cm->is_visible_on_course_page() || $cm->completion == COMPLETION_TRACKING_NONE) {
                     continue;
                 }
                 $completionstate = $states[$cm->id] ?? COMPLETION_INCOMPLETE;
                 $completed = in_array($completionstate, [COMPLETION_COMPLETE, COMPLETION_COMPLETE_PASS]);
                 $failed = $completionstate === COMPLETION_COMPLETE_FAIL;
-                $locked = $options['lock'] && !engine::unlocks($previous);
+                $subsection = (int) $cm->sectionnum === (int) $section->section ? 0 : (int) $cm->sectionnum;
+                $isfirst = $subsection && $subsection !== $anchor;
+                $locked = $options['lock'] && !engine::unlocks($subsection && !$isfirst ? $previous : $previousinmain);
                 $state = engine::classify($completed, $failed, isset($inreview[$cm->id]), $locked);
                 $previous = $state;
+                $previousinmain = $subsection ? $previousinmain : $state;
+                $anchor = $subsection;
 
                 if ($state === 'todo' && $result['next'] === null) {
                     $state = 'current';
@@ -216,6 +223,10 @@ class manager {
                     'state' => $state,
                     'statelabel' => get_string('state_' . $state, 'format_pathway'),
                     'badgeicon' => $icons[$state],
+                    // The course index links to the anchor of a subsection.
+                    'anchor' => $isfirst ? $subsection : 0,
+                    'togglebutton' => $cantoggle && $state !== 'locked' && self::is_completed_on_course_page($cm) ?
+                        self::export_toggle($cm, $completed) : null,
                     'isflagged' => isset($inreview[$cm->id]),
                     'canflag' => $canflag && $state !== 'locked',
                     'isdone' => $state === 'done',
@@ -306,6 +317,82 @@ class manager {
     }
 
     /**
+     * Activities of a section in course order, including those in its subsections.
+     *
+     * @param \course_modinfo $modinfo Course structure for the learner.
+     * @param \section_info $section The section.
+     * @return \cm_info[] The activities; subsections are replaced by their content.
+     */
+    private function get_section_cms(\course_modinfo $modinfo, \section_info $section): array {
+        $sections = $modinfo->get_sections();
+        $cms = [];
+        foreach ($sections[$section->section] ?? [] as $cmid) {
+            $cm = $modinfo->get_cm($cmid);
+            $subsection = $cm->get_delegated_section_info();
+            if (!$subsection) {
+                $cms[] = $cm;
+            } else if ($cm->uservisible && $subsection->uservisible) {
+                foreach ($sections[$subsection->section] ?? [] as $childid) {
+                    $cms[] = $modinfo->get_cm($childid);
+                }
+            }
+        }
+        return $cms;
+    }
+
+    /**
+     * Whether learners can mark an activity as done on the course page only, because it has no page of its own (text and
+     * media area) or its link leads straight to the content (file, URL).
+     *
+     * @param \cm_info $cm The activity.
+     * @return bool
+     */
+    private static function is_completed_on_course_page(\cm_info $cm): bool {
+        if ((int) $cm->completion !== COMPLETION_TRACKING_MANUAL) {
+            return false;
+        }
+        $class = \core_completion\activity_custom_completion::get_cm_completion_class($cm->modname);
+        return !$cm->url || ($class && (new $class($cm, 0))->manual_completion_always_shown());
+    }
+
+    /**
+     * Data for the button of Moodle that marks an activity as done.
+     *
+     * @param \cm_info $cm The activity.
+     * @param bool $completed Whether the learner has completed it.
+     * @return array
+     */
+    private static function export_toggle(\cm_info $cm, bool $completed): array {
+        return [
+            'cmid' => (int) $cm->id,
+            'activityname' => format_string($cm->name, true, ['context' => $cm->context, 'escape' => false]),
+            'istrackeduser' => true,
+            'overallcomplete' => $completed,
+            'overallincomplete' => !$completed,
+            'withavailability' => false,
+            'accessibledescription' => null,
+        ];
+    }
+
+    /**
+     * Runs work that must not happen twice for a learner, such as two pages opened at the same moment.
+     *
+     * @param callable $work Work to do while no other request of the learner does the same.
+     * @return mixed Result of the work.
+     */
+    private function with_learner_lock(callable $work) {
+        $factory = \core\lock\lock_config::get_lock_factory('format_pathway');
+        $lock = $factory->get_lock('learner_' . $this->course->id . '_' . $this->userid, 10);
+        try {
+            return $work();
+        } finally {
+            if ($lock) {
+                $lock->release();
+            }
+        }
+    }
+
+    /**
      * Awards XP; completion XP is granted only once per activity.
      *
      * While a team challenge with a multiplier is running, the bonus is added to the award and
@@ -317,6 +404,21 @@ class manager {
      * @return int The XP actually awarded, bonus included.
      */
     public function award_xp(int $cmid, int $xp, string $reason): int {
+        if ($reason === 'completion') {
+            return $this->with_learner_lock(fn(): int => $this->store_xp($cmid, $xp, $reason));
+        }
+        return $this->store_xp($cmid, $xp, $reason);
+    }
+
+    /**
+     * Stores an award, see award_xp().
+     *
+     * @param int $cmid Course module id.
+     * @param int $xp Base XP to award.
+     * @param string $reason Reason of the award.
+     * @return int The XP actually awarded, bonus included.
+     */
+    private function store_xp(int $cmid, int $xp, string $reason): int {
         global $DB;
         $key = ['courseid' => $this->course->id, 'userid' => $this->userid, 'cmid' => $cmid, 'reason' => $reason];
         if ($reason === 'completion' && $DB->record_exists('format_pathway_xp', $key)) {
@@ -356,13 +458,43 @@ class manager {
 
         $percent = $this->get_grade_percentages()[$cm->modname . '_' . $cm->instance] ?? null;
         $awarded = $this->award_xp($cmid, engine::xp_for_completion($percent), 'completion');
+        $this->update_review_by_grade($cmid, $percent);
+        $this->check_achievements();
+        return $awarded;
+    }
+
+    /**
+     * Updates the review queue when a grade arrives or changes after the activity was completed.
+     *
+     * XP stays as awarded on completion.
+     *
+     * @param string $modname Module name.
+     * @param int $instanceid Instance id of the activity.
+     */
+    public function handle_grade(string $modname, int $instanceid): void {
+        global $CFG;
+        require_once($CFG->libdir . '/completionlib.php');
+        $cm = get_fast_modinfo($this->course, $this->userid)->get_instances_of($modname)[$instanceid] ?? null;
+        $state = $cm ? $this->get_completion_states()[$cm->id] ?? null : null;
+        $percent = $this->get_grade_percentages()[$modname . '_' . $instanceid] ?? null;
+        if ($percent === null || !in_array($state, [COMPLETION_COMPLETE, COMPLETION_COMPLETE_PASS], true)) {
+            return;
+        }
+        $this->update_review_by_grade((int) $cm->id, $percent);
+    }
+
+    /**
+     * Puts a completed activity into the review queue, or takes it out, depending on the grade.
+     *
+     * @param int $cmid Course module id.
+     * @param float|null $percent Grade in percent, null without a grade the learner may see.
+     */
+    private function update_review_by_grade(int $cmid, ?float $percent): void {
         if ($percent !== null && $percent < $this->get_options()['threshold']) {
             $this->add_review($cmid, 'lowgrade');
         } else {
             $this->remove_review($cmid, ['failed', 'lowgrade']);
         }
-        $this->check_achievements();
-        return $awarded;
     }
 
     /**
@@ -695,17 +827,45 @@ class manager {
      * @return string[] Keys of the newly earned badges.
      */
     public function check_achievements(?array $path = null): array {
-        global $DB;
         $path = $path ?? $this->get_path();
         $earned = engine::earned_badges($this->get_stats($path));
+        $new = $this->get_missing_badges($earned);
+        if ($new) {
+            // Look again inside of the lock: another page of the learner may have stored them meanwhile.
+            $new = $this->with_learner_lock(fn(): array => $this->store_badges($this->get_missing_badges($earned)));
+        }
+        if ($new) {
+            (new badgebridge($this->course))->issue($this->userid, $new);
+        }
+        return $new;
+    }
+
+    /**
+     * Badges out of a list that the learner does not have yet.
+     *
+     * @param string[] $earned Badge keys.
+     * @return string[]
+     */
+    private function get_missing_badges(array $earned): array {
+        global $DB;
         $have = $DB->get_fieldset_select(
             'format_pathway_badge',
             'badgekey',
             'courseid = :courseid AND userid = :userid',
             ['courseid' => $this->course->id, 'userid' => $this->userid]
         );
-        $new = array_values(array_diff($earned, $have));
-        foreach ($new as $badgekey) {
+        return array_values(array_diff($earned, $have));
+    }
+
+    /**
+     * Stores new badges of the learner.
+     *
+     * @param string[] $badgekeys Badge keys.
+     * @return string[] The same keys.
+     */
+    private function store_badges(array $badgekeys): array {
+        global $DB;
+        foreach ($badgekeys as $badgekey) {
             $DB->insert_record('format_pathway_badge', (object) [
                 'courseid' => $this->course->id,
                 'userid' => $this->userid,
@@ -713,10 +873,7 @@ class manager {
                 'timecreated' => time(),
             ]);
         }
-        if ($new) {
-            (new badgebridge($this->course))->issue($this->userid, $new);
-        }
-        return $new;
+        return $badgekeys;
     }
 
     /**
@@ -765,7 +922,7 @@ class manager {
         if (!$this->get_options()['board']) {
             throw new \moodle_exception('boarddisabled', 'format_pathway');
         }
-        $nickname = \core_text::substr(trim(clean_param($nickname, PARAM_TEXT)), 0, 40);
+        $nickname = \core_text::substr(trim(fix_utf8($nickname)), 0, 40);
         $existing = $DB->get_record('format_pathway_board', $key);
         if ($existing) {
             $existing->nickname = $nickname;

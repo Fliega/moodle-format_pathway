@@ -1,5 +1,28 @@
 # Changelog
 
+## 1.0.1 - 2026-12-26
+
+- Teachers can move activities and units with the mouse and with *Move* in the menus again. The course editor did not
+  start in this format, and *Move* ended with an error.
+- Activities in subsections are stops on the path. Before, learners did not see them at all. In running courses with
+  subsections the path gets longer, so the percentages of units and course go down until these activities are done. XP,
+  levels and achievements stay. On a locked path, open activities in a subsection do not hold up the stops after it, so
+  every stop that was open for a learner stays open.
+- Text and media areas, and links that open directly, have the button *Mark as done* on the path. Before, learners could
+  not complete them, and a locked path ended there.
+- Review reminders are sent. The scheduled task stopped with an error on sites where nothing else had loaded the course
+  library.
+- A grade given after an activity was completed adds it to the weak spots, and a better grade removes it. Before, only
+  the grade at the moment of completion counted. Hidden grades are still ignored.
+- Resetting a course with its completion data also deletes XP, weak spots and achievements, so that the next learners or
+  the same ones can earn them again. Imported XP, study plans and nicknames stay.
+- Completing an activity in two windows at once gave its XP twice, and the course page could stop with a database error.
+  The upgrade removes XP that was given twice.
+- Nicknames may contain `<`, as in `n<30`.
+- Figures, achievements and stops are readable in dark mode.
+- No review reminders for hidden courses. Before, learners got names and links of activities that they could not open. When
+  the course is shown again, each learner gets one message with everything that is due.
+
 ## 1.0.0
 
 First stable release.

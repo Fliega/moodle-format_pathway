@@ -332,7 +332,7 @@
             </header>
             <ol class="pathway-trail">
                 {{#nodes}}
-                <li class="pathway-node is-{{state}} pos-{{pos}}">
+                <li class="pathway-node is-{{state}} pos-{{pos}}"{{#anchor}} id="section-{{anchor}}"{{/anchor}}>
                     <div class="pathway-node-wrap">
                     <a class="pathway-node-btn" {{#hasurl}}href="{{url}}"{{/hasurl}} {{^hasurl}}role="link" aria-disabled="true"{{/hasurl}}>
                         <span class="pathway-node-circle">
@@ -341,6 +341,9 @@
                         </span>
                         <span class="pathway-node-label">{{{name}}}<span class="visually-hidden"> ({{statelabel}})</span></span>
                     </a>
+                    {{#togglebutton}}
+                    <div>{{> core_course/completion_manual }}</div>
+                    {{/togglebutton}}
                     {{#canflag}}
                     <button type="button" class="btn btn-link btn-sm pathway-flag" data-action="flag" data-cmid="{{cmid}}" data-flag="{{#isflagged}}0{{/isflagged}}{{^isflagged}}1{{/isflagged}}">
                         {{#isflagged}}{{#str}} unmarkreview, format_pathway {{/str}}{{/isflagged}}

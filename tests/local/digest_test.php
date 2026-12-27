@@ -112,6 +112,50 @@ final class digest_test extends \advanced_testcase {
     }
 
     /**
+     * Nobody is reminded of a hidden course. Shown again, it causes one message and not one for each day before.
+     *
+     * @dataProvider hidden_course_provider
+     * @param bool $category Whether the category is hidden instead of the course.
+     */
+    public function test_skips_hidden_courses(bool $category): void {
+        $this->resetAfterTest();
+        $this->preventResetByRollback();
+        $this->setAdminUser();
+        $parent = $this->getDataGenerator()->create_category();
+        [$course] = $this->seed(['category' => $parent->id]);
+        $show = function (bool $visible) use ($category, $course, $parent): void {
+            if ($category) {
+                $item = \core_course_category::get($parent->id);
+                $visible ? $item->show() : $item->hide();
+            } else {
+                course_change_visibility($course->id, $visible);
+            }
+        };
+        $sink = $this->redirectMessages();
+
+        $show(false);
+        foreach ([0, 1, 2, 3] as $day) {
+            $this->assertSame(0, (new digest())->send_all(time() + $day * DAYSECS));
+        }
+        $this->assertCount(0, $sink->get_messages());
+
+        $show(true);
+        $this->assertSame(1, (new digest())->send_all(time() + 4 * DAYSECS));
+        $this->assertSame(0, (new digest())->send_all(time() + 4 * DAYSECS + HOURSECS));
+        $this->assertCount(1, $sink->get_messages());
+        $sink->close();
+    }
+
+    /**
+     * What is hidden.
+     *
+     * @return array
+     */
+    public static function hidden_course_provider(): array {
+        return ['course' => [false], 'category' => [true]];
+    }
+
+    /**
      * Learners who left the course get no reminder for it.
      */
     public function test_skips_unenrolled_learners(): void {

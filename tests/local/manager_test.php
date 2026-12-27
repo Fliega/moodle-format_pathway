@@ -173,6 +173,30 @@ final class manager_test extends \advanced_testcase {
     }
 
     /**
+     * Stops in a subsection open one after the other and do not hold up the stops after it.
+     */
+    public function test_path_locking_with_subsection(): void {
+        global $DB;
+        $this->resetAfterTest();
+        \core\plugininfo\mod::enable_plugin('subsection', 1);
+        [$course, $learner, $cmids] = $this->create_course(1);
+        course_get_format($course)->update_course_format_options(['lockpath' => 1]);
+        $generator = $this->getDataGenerator();
+        $subsection = $generator->create_module('subsection', ['course' => $course->id]);
+        $inner = $DB->get_field('course_sections', 'section', ['component' => 'mod_subsection', 'itemid' => $subsection->id]);
+        foreach ([$inner, $inner, 0, 0] as $sectionnum) {
+            $generator->create_module('page', [
+                'course' => $course->id, 'section' => $sectionnum, 'completion' => COMPLETION_TRACKING_MANUAL,
+            ]);
+        }
+        $manager = new manager(get_course($course->id), (int) $learner->id);
+        $states = fn() => array_column($manager->get_path()['units'][0]['nodes'], 'state');
+        $this->assertSame(['current', 'locked', 'locked', 'locked', 'locked'], $states());
+        $this->complete($course, $learner, $cmids[0]);
+        $this->assertSame(['done', 'current', 'locked', 'todo', 'locked'], $states());
+    }
+
+    /**
      * Without locking every unfinished node is available.
      */
     public function test_path_without_locking(): void {
@@ -569,5 +593,128 @@ final class manager_test extends \advanced_testcase {
         }
         // Core checks the access flags of another person once per activity; nothing may come on top of that.
         $this->assertLessThanOrEqual(10, $reads[1] - $reads[0]);
+    }
+
+    /**
+     * Activities in a subsection are stops of the unit that holds it, in course order.
+     */
+    public function test_path_includes_subsections(): void {
+        global $DB;
+        $this->resetAfterTest();
+        \core\plugininfo\mod::enable_plugin('subsection', 1);
+        [$course, $learner, $cmids] = $this->create_course(1);
+        $generator = $this->getDataGenerator();
+        $subsection = $generator->create_module('subsection', ['course' => $course->id, 'section' => 1, 'name' => 'Practice']);
+        $inner = $DB->get_record('course_sections', ['component' => 'mod_subsection', 'itemid' => $subsection->id]);
+        $base = ['course' => $course->id, 'completion' => COMPLETION_TRACKING_MANUAL];
+        $first = $generator->create_module('page', $base + ['section' => $inner->section, 'name' => 'Inner 1']);
+        $second = $generator->create_module('page', $base + ['section' => $inner->section, 'name' => 'Inner 2']);
+        $last = $generator->create_module('page', $base + ['section' => 1, 'name' => 'After']);
+
+        $path = (new manager($course, (int) $learner->id))->get_path();
+        $this->assertCount(2, $path['units']);
+        $this->assertSame(4, $path['total']);
+        $this->assertSame(
+            [(int) $first->cmid, (int) $second->cmid, (int) $last->cmid],
+            array_column($path['units'][1]['nodes'], 'cmid')
+        );
+        $this->assertSame([(int) $inner->section, 0, 0], array_column($path['units'][1]['nodes'], 'anchor'));
+
+        // A hidden subsection hides its content.
+        $DB->set_field('course_modules', 'visible', 0, ['id' => $subsection->cmid]);
+        $DB->set_field('course_sections', 'visible', 0, ['id' => $inner->id]);
+        rebuild_course_cache($course->id, true);
+        $this->assertSame(2, (new manager($course, (int) $learner->id))->get_path()['total']);
+        $this->assertNotEmpty($cmids);
+    }
+
+    /**
+     * Only activities that cannot be marked as done elsewhere get the button on the path.
+     */
+    public function test_toggle_for_activities_without_page(): void {
+        $this->resetAfterTest();
+        [$course, $learner] = $this->create_course(1);
+        $base = ['course' => $course->id, 'completion' => COMPLETION_TRACKING_MANUAL];
+        $label = $this->getDataGenerator()->create_module('label', $base + ['name' => 'A & B', 'intro' => 'A & B']);
+        $manager = new manager($course, (int) $learner->id);
+
+        $nodes = $manager->get_path()['units'][0]['nodes'];
+        $this->assertNull($nodes[0]['togglebutton']);
+        $this->assertSame((int) $label->cmid, $nodes[1]['togglebutton']['cmid']);
+        $this->assertFalse($nodes[1]['togglebutton']['overallcomplete']);
+
+        $this->complete($course, $learner, (int) $label->cmid);
+        $this->assertTrue($manager->get_path()['units'][0]['nodes'][1]['togglebutton']['overallcomplete']);
+
+        // Teachers are not tracked, and a locked stop cannot be completed yet.
+        $teacher = $this->getDataGenerator()->create_and_enrol($course, 'editingteacher');
+        $this->assertNull((new manager($course, (int) $teacher->id))->get_path()['units'][0]['nodes'][1]['togglebutton']);
+        course_get_format($course)->update_course_format_options(['lockpath' => 1]);
+        $other = $this->getDataGenerator()->create_and_enrol($course, 'student');
+        $this->assertNull((new manager($course, (int) $other->id))->get_path()['units'][0]['nodes'][1]['togglebutton']);
+    }
+
+    /**
+     * A grade that arrives after the completion decides about the weak spots, unless it is hidden. XP stays as awarded.
+     */
+    public function test_grade_after_completion(): void {
+        global $CFG;
+        require_once($CFG->libdir . '/gradelib.php');
+        $this->resetAfterTest();
+        [$course, $learner] = $this->create_course(0);
+        $assign = $this->getDataGenerator()->create_module('assign', [
+            'course' => $course->id, 'grade' => 100, 'completion' => COMPLETION_TRACKING_MANUAL,
+        ]);
+        $manager = new manager($course, (int) $learner->id);
+        $grade = static fn(int $value) => grade_update('mod/assign', $course->id, 'mod', 'assign', $assign->id, 0, [
+            'userid' => $learner->id, 'rawgrade' => $value,
+        ]);
+
+        $grade(20);
+        $this->assertSame([], $manager->get_review_items(), 'Not completed yet');
+        $this->complete($course, $learner, (int) $assign->cmid);
+        $grade(90);
+        $this->assertSame([], $manager->get_review_items());
+        $grade(30);
+        $this->assertSame([(int) $assign->cmid], array_column($manager->get_review_items(), 'cmid'));
+        $this->assertSame(10, $manager->get_summary()['xp']);
+        $grade(95);
+        $this->assertSame([], $manager->get_review_items());
+
+        \grade_item::fetch(['courseid' => $course->id, 'itemmodule' => 'assign'])->set_hidden(1);
+        $grade(10);
+        $this->assertSame([], $manager->get_review_items(), 'A hidden grade must not show in the weak spots');
+
+        // What learners marked themselves stays.
+        \grade_item::fetch(['courseid' => $course->id, 'itemmodule' => 'assign'])->set_hidden(0);
+        $manager->remove_review((int) $assign->cmid);
+        $manager->add_review((int) $assign->cmid);
+        $grade(99);
+        $this->assertCount(1, $manager->get_review_items());
+    }
+
+    /**
+     * Nicknames may contain a "less than" sign.
+     */
+    public function test_nickname_with_sign(): void {
+        $this->resetAfterTest();
+        [$course, $learner] = $this->create_course(1);
+        $this->setUser($learner);
+        $_POST['sesskey'] = sesskey();
+        $result = \core_external\external_api::call_external_function('format_pathway_set_leaderboard', [
+            'courseid' => $course->id, 'joined' => true, 'nickname' => ' n<30 & co ',
+        ]);
+        $this->assertFalse($result['error']);
+        $this->assertSame('n<30 & co', (new manager($course, (int) $learner->id))->get_leaderboard()['nickname']);
+    }
+
+    /**
+     * The course editor of Moodle only works in formats that support it.
+     */
+    public function test_supports_course_editor(): void {
+        $this->resetAfterTest();
+        [$course] = $this->create_course(0);
+        $this->assertTrue(course_get_format($course)->supports_ajax()->capable);
+        $this->assertTrue(course_get_format($course)->supports_components());
     }
 }

@@ -99,7 +99,10 @@ jobs:
 
       - name: Add the Level Up XP block
         # Optional companion: without it, the tests of the import are skipped.
-        run: moodle-plugin-ci add-plugin --branch v21.1 FMCorz/moodle-block_xp
+        # Its browser tests are removed, so that only the ones of this plugin run.
+        run: |
+          moodle-plugin-ci add-plugin --branch v21.1 FMCorz/moodle-block_xp
+          rm -rf moodle-plugin-ci-plugins/moodle-block_xp/tests/behat
 
       - name: Install moodle-plugin-ci
         # Retries only when cloning Moodle failed, before anything was installed.

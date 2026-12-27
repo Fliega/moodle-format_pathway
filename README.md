@@ -89,8 +89,24 @@ version.
 | Moodle | 5.0 to 5.3 LTS |
 | PHP | 8.2 or later, as required by the Moodle release |
 | Databases | PostgreSQL and MariaDB (tested) |
-| Release | 1.0.0 (stable) |
+| Release | 1.0.1 (stable) |
 | Dependencies | None. Optional: `block_xp`, to import its points (tested with 21.1) |
+
+## Quality
+
+Figures of version 1.0.1 on Moodle 5.3:
+
+| What | How much |
+| --- | --- |
+| Unit tests | 145 tests with 615 checks, on PostgreSQL and MariaDB |
+| Browser tests | 13 scenarios with 190 steps in Chrome |
+| Trial with realistic data | 300 learners in 6 groups; path and XP compared with separate database queries, no difference |
+| Large courses | Formats switched and courses edited with 1, 50 and 150 units |
+| Upgrade | From 1.0.0 with 300 learners and 100,000 XP rows, 8 seconds |
+
+The import was tried with version 21.1 of the Level Up XP block. The Moodle App itself was not used; the content for it was
+checked on the server. The figures do not replace a trial on your own site. The [test plan](docs/TEST_PLAN.md) describes
+how to repeat the tests.
 
 ## Installation
 
@@ -112,12 +128,13 @@ The plugin has no site settings. Teachers configure it in the course settings un
 | Setting | Default | Purpose |
 | --- | --- | --- |
 | Weak spot threshold | 70% | Activities completed with a grade below this value join the review queue, as do failed ones |
-| Lock the path | No | An activity unlocks once the previous one is completed |
+| Lock the path | No | An activity unlocks once the previous one is completed. Activities in a subsection do not hold up those after it |
 | Default daily XP goal | 30 XP | Goal for learners who have not set a study plan |
 | Leaderboard | Yes | Learners can join the leaderboard |
 | Review reminders | Yes | Learners receive a message when reviews are due |
 
 Reminders are sent by the scheduled task *Send review reminders*, which runs daily between 07:00 and 08:00 server time.
+Hidden courses are left out until they are shown again.
 
 ## Progress rules
 
@@ -126,6 +143,7 @@ Reminders are sent by the scheduled task *Send review reminders*, which runs dai
 - A streak lasts until the end of the day after the last active day.
 - *Got it* moves an item to the next review interval, and after the last interval it leaves the queue. *Still shaky*
   returns it to the first interval.
+- A grade given or changed after the completion updates the review queue, not the XP.
 - Grades that are hidden from the learner do not affect XP or the review queue.
 - XP imported from the Level Up XP block counts for the total, the level and the all time leaderboard only.
 
@@ -158,6 +176,7 @@ active enrolment in the course.
   totals of the class and of groups.
 - With separate groups, learners see only members of their own groups on the leaderboard and only their own team.
   Teachers without access to all groups see only learners of their own groups on the dashboard and in downloads.
+- Resetting a course with its completion data removes XP, review queue and achievements, except imported XP.
 - Deleting a course removes its Pathway data, also if the course was switched to another format before.
 
 ## Backup and restore
@@ -185,6 +204,7 @@ for reduced motion.
 - Questions, bug reports and feature requests: [SUPPORT.md](SUPPORT.md)
 - Security problems: [SECURITY.md](SECURITY.md)
 - Development and pull requests: [CONTRIBUTING.md](CONTRIBUTING.md)
+- Tests: [test plan](docs/TEST_PLAN.md)
 - Version history: [CHANGELOG.md](CHANGELOG.md)
 
 ## License
