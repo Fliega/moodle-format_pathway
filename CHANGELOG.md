@@ -20,6 +20,8 @@
   The upgrade removes XP that was given twice.
 - Nicknames may contain `<`, as in `n<30`.
 - Figures, achievements and stops are readable in dark mode.
+- No review reminders for hidden courses. Before, learners got names and links of activities that they could not open. When
+  the course is shown again, each learner gets one message with everything that is due.
 
 ## 1.0.0
 

@@ -98,7 +98,7 @@ Figures of version 1.0.1 on Moodle 5.3:
 
 | What | How much |
 | --- | --- |
-| Unit tests | 143 tests with 599 checks, on PostgreSQL and MariaDB |
+| Unit tests | 145 tests with 615 checks, on PostgreSQL and MariaDB |
 | Browser tests | 13 scenarios with 190 steps in Chrome |
 | Trial with realistic data | 300 learners in 6 groups; path and XP compared with separate database queries, no difference |
 | Large courses | Formats switched and courses edited with 1, 50 and 150 units |
@@ -134,6 +134,7 @@ The plugin has no site settings. Teachers configure it in the course settings un
 | Review reminders | Yes | Learners receive a message when reviews are due |
 
 Reminders are sent by the scheduled task *Send review reminders*, which runs daily between 07:00 and 08:00 server time.
+Hidden courses are left out until they are shown again.
 
 ## Progress rules
 

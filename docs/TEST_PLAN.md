@@ -69,6 +69,8 @@ About 15 minutes.
   is a weak spot. A new grade of 90 takes it off. XP stays at the value of the completion. (`test_grade_after_completion`)
 - [ ] TP-22 The same with the grade item hidden: the weak spots do not change.
 - [ ] TP-23 A stop the learner marked for review stays in the list after a good grade.
+- [ ] TP-34 **Hidden course.** Hide the course, or its category, and run *Send review reminders* on two days: no message. Show
+  it again and run the task twice: `pw_s4` has one message. (`test_skips_hidden_courses`)
 - [ ] TP-24 **Stops without a page.** "Watch the film" and "Data set" have the button *Mark as done* on the path. It gives XP,
   and *Continue learning* moves on. "Exercise 1" has no such button, because it is on its page. (Behat, `test_toggle_for_activities_without_page`)
 - [ ] TP-25 **Subsection.** The activities of "Extra practice" are stops of unit 5, in the order of the course page. Hide the

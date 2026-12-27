@@ -58,7 +58,7 @@ class digest {
     }
 
     /**
-     * Due reviews in Pathway courses, grouped by learner and course.
+     * Due reviews in visible Pathway courses, grouped by learner and course.
      *
      * @param int $now Current time.
      * @return array[] Lists of course module ids, keyed by user id and course id.
@@ -68,7 +68,7 @@ class digest {
         $records = $DB->get_recordset_sql(
             "SELECT r.id, r.userid, r.courseid, r.cmid
                FROM {format_pathway_review} r
-               JOIN {course} c ON c.id = r.courseid AND c.format = :format
+               JOIN {course} c ON c.id = r.courseid AND c.format = :format AND c.visible = 1
                JOIN {user} u ON u.id = r.userid AND u.deleted = 0 AND u.suspended = 0
               WHERE r.nextreview <= :now
            ORDER BY r.userid, r.courseid, r.nextreview, r.id",
