@@ -31,6 +31,14 @@ $observers = [
         'callback' => '\format_pathway\observer::completion_updated',
     ],
     [
+        'eventname' => '\core\event\user_graded',
+        'callback' => '\format_pathway\observer::user_graded',
+    ],
+    [
+        'eventname' => '\core\event\course_reset_ended',
+        'callback' => '\format_pathway\observer::course_reset',
+    ],
+    [
         'eventname' => '\core\event\course_module_deleted',
         'callback' => '\format_pathway\observer::module_deleted',
     ],

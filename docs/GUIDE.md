@@ -7,6 +7,9 @@ Reference and teacher guide for the Pathway Map course format. Installation and 
 
 - **Path.** Every activity with completion tracking is a stop: completed, next, available, locked or to be reviewed. The
   next stop is animated unless the browser asks for reduced motion.
+- **Subsections.** Their activities are stops of the unit that holds the subsection.
+- **Activities without a page of their own**, such as text and media areas, have the button *Mark as done* on the path if
+  learners complete them manually.
 - **XP, levels and streaks.** XP is awarded once for each activity on completion, 10 to 25 depending on the grade. A
   streak lasts until the end of the day after the last active day.
 - **Daily goal.** Shows the XP earned today against the goal of the learner.
@@ -30,6 +33,7 @@ Reference and teacher guide for the Pathway Map course format. Installation and 
   intervals of 1, 3, 7, 14 and 30 days (Leitner system). *Got it* moves an item to the next interval and earns XP, at
   most once a day for each activity. *Still shaky* returns it to the first interval. After the last interval the item
   leaves the queue.
+  A grade that arrives or changes after the completion counts too: a low one adds the activity, a good one removes it.
 - **Mark for review.** Learners can add any unlocked activity to the queue, or remove it. Items added this way are never
   cleared automatically.
 - **Review reminders.** The scheduled task *Send review reminders* (daily between 07:00 and 08:00 server time) sends
@@ -86,6 +90,9 @@ With editing turned on, the course page shows the standard Moodle course editor.
 
 To delete a unit, open its actions menu there and select *Delete*. Its activities are deleted with it and disappear from
 the weak spots of the learners; XP and achievements already earned remain. The first section cannot be deleted.
+
+A course reset with *Delete all completion data* also deletes XP, weak spots and achievements. Imported XP, study plans,
+nicknames and challenges stay. Data of people who are not enrolled any more is deleted.
 
 ### Creating a team challenge
 

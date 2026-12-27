@@ -2,6 +2,13 @@
 
 Notes for site administrators and developers. Moodle runs the database upgrade steps automatically.
 
+## 1.0.1
+
+- The upgrade deletes the second and further rows of `format_pathway_xp` for the same learner, activity and course with the
+  reason `completion`. The XP of the learners concerned is lower afterwards. No change to the database structure.
+- Activities that were completed before their grade enter the weak spots only when they are graded again.
+- Themes that override `templates/local/content.mustache` should add `anchor` and `togglebutton` from the new version.
+
 ## 1.0.0
 
 - `format_pathway_xp.reason` can have the new value `import`: at most one row per learner and course, with `cmid` 0. Own

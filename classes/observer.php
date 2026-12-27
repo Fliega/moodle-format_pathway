@@ -19,6 +19,8 @@ namespace format_pathway;
 use core\event\course_deleted;
 use core\event\course_module_completion_updated;
 use core\event\course_module_deleted;
+use core\event\course_reset_ended;
+use core\event\user_graded;
 use format_pathway\local\cleanup;
 use format_pathway\local\manager;
 
@@ -43,6 +45,35 @@ class observer {
             return;
         }
         (new manager($course, (int) $event->relateduserid))->handle_completion((int) $event->contextinstanceid);
+    }
+
+    /**
+     * Updates the weak spots when an activity is graded or regraded after its completion.
+     *
+     * @param user_graded $event The event.
+     */
+    public static function user_graded(user_graded $event): void {
+        global $DB;
+        $course = $DB->get_record('course', ['id' => $event->courseid, 'format' => 'pathway']);
+        if (!$course || empty($event->relateduserid)) {
+            return;
+        }
+        $fields = 'id, itemtype, itemmodule, iteminstance, itemnumber';
+        $item = $DB->get_record('grade_items', ['id' => $event->other['itemid']], $fields);
+        if ($item && $item->itemtype === 'mod' && (int) $item->itemnumber === 0) {
+            (new manager($course, (int) $event->relateduserid))->handle_grade($item->itemmodule, (int) $item->iteminstance);
+        }
+    }
+
+    /**
+     * Starts again without XP, weak spots and achievements after a course reset that deleted the completion data.
+     *
+     * @param course_reset_ended $event The event.
+     */
+    public static function course_reset(course_reset_ended $event): void {
+        if (!empty($event->other['reset_options']['reset_completion'])) {
+            cleanup::reset_progress((int) $event->courseid);
+        }
     }
 
     /**

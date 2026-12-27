@@ -126,6 +126,9 @@ class digest {
      * @return bool
      */
     private function is_enabled(int $courseid): bool {
+        global $CFG;
+        // The task can be the first one to need the course library.
+        require_once($CFG->dirroot . '/course/lib.php');
         if (!array_key_exists($courseid, $this->enabled)) {
             $options = course_get_format($courseid)->get_format_options();
             $this->enabled[$courseid] = !empty($options['reviewdigest']);

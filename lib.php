@@ -73,6 +73,17 @@ class format_pathway extends core_courseformat\base {
     }
 
     /**
+     * The course editor of Moodle needs this for moving, hiding, duplicating and deleting on the page.
+     *
+     * @return stdClass
+     */
+    public function supports_ajax() {
+        $support = new stdClass();
+        $support->capable = true;
+        return $support;
+    }
+
+    /**
      * Returns the display name of the given section.
      *
      * @param int|stdClass|section_info $section Section object or number.

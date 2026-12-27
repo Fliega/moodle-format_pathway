@@ -105,3 +105,23 @@ Feature: The pathway map shows progress, rewards and weak spots
     And I should see "Team challenge"
     And I should see "0 of 300 XP as a class"
     And I should see "2x XP while this challenge runs"
+
+  @javascript
+  Scenario: A learner marks an activity without a page of its own as done
+    Given the following "activities" exist:
+      | activity | name     | intro          | course | idnumber | completion |
+      | label    | The film | Watch the film | C1     | label1   | 1          |
+    And I am on the "C1" "course" page logged in as "student1"
+    When I press "Mark as done"
+    Then I should see "1 of 3 complete"
+    And I should see "10 of 30 XP today"
+
+  @javascript
+  Scenario: A teacher moves an activity to another unit
+    Given I am on the "C1" "course" page logged in as "teacher1"
+    And I turn editing mode on
+    When I open "Page one" actions menu
+    And I click on "Move" "link" in the "Page one" activity
+    And I click on "Unit 2" "link" in the "Move activity" "dialogue"
+    Then I should see "Page one" in the "Unit 2" "section"
+    And I should not see "Page one" in the "Start here" "section"

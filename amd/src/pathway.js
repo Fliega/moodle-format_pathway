@@ -26,6 +26,7 @@ import Ajax from 'core/ajax';
 import Notification from 'core/notification';
 import {add as addToast} from 'core/toast';
 import {get_string as getString} from 'core/str';
+import CourseEvents from 'core_course/events';
 
 const SELECTORS = {
     ROOT: '[data-region="pathway"]',
@@ -191,6 +192,9 @@ export const init = (courseId) => {
         const timestamp = Math.floor(new Date(`${date}T12:00:00`).getTime() / 1000);
         savePlan(courseId, timestamp, goal);
     });
+
+    // The button of Moodle changes only itself; the path, XP and achievements need a new page.
+    root.addEventListener(CourseEvents.manualCompletionToggled, () => window.location.reload());
 
     const current = root.querySelector(SELECTORS.CURRENT);
     if (current && !window.location.hash) {

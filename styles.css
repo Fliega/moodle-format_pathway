@@ -485,3 +485,22 @@
     min-width: 11rem;
     overflow-wrap: break-word;
 }
+
+[data-bs-theme="dark"] .format-pathway {
+    --pathway-ink: #e9eef4;
+    --pathway-track: #4a5766;
+    --pathway-surface: #27313d;
+}
+
+[data-bs-theme="dark"] .format-pathway .pathway-unit-banner {
+    background: #34465a;
+}
+
+/* The icons of activities are black drawings. */
+[data-bs-theme="dark"] .format-pathway .is-locked .pathway-node-circle {
+    background: #c9d1da;
+}
+
+[data-bs-theme="dark"] .format-pathway .pathway-review-icon {
+    filter: invert(1);
+}
