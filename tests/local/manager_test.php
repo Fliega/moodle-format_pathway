@@ -173,6 +173,30 @@ final class manager_test extends \advanced_testcase {
     }
 
     /**
+     * Stops in a subsection open one after the other and do not hold up the stops after it.
+     */
+    public function test_path_locking_with_subsection(): void {
+        global $DB;
+        $this->resetAfterTest();
+        \core\plugininfo\mod::enable_plugin('subsection', 1);
+        [$course, $learner, $cmids] = $this->create_course(1);
+        course_get_format($course)->update_course_format_options(['lockpath' => 1]);
+        $generator = $this->getDataGenerator();
+        $subsection = $generator->create_module('subsection', ['course' => $course->id]);
+        $inner = $DB->get_field('course_sections', 'section', ['component' => 'mod_subsection', 'itemid' => $subsection->id]);
+        foreach ([$inner, $inner, 0, 0] as $sectionnum) {
+            $generator->create_module('page', [
+                'course' => $course->id, 'section' => $sectionnum, 'completion' => COMPLETION_TRACKING_MANUAL,
+            ]);
+        }
+        $manager = new manager(get_course($course->id), (int) $learner->id);
+        $states = fn() => array_column($manager->get_path()['units'][0]['nodes'], 'state');
+        $this->assertSame(['current', 'locked', 'locked', 'locked', 'locked'], $states());
+        $this->complete($course, $learner, $cmids[0]);
+        $this->assertSame(['done', 'current', 'locked', 'todo', 'locked'], $states());
+    }
+
+    /**
      * Without locking every unfinished node is available.
      */
     public function test_path_without_locking(): void {

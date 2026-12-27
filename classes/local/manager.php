@@ -180,7 +180,9 @@ class manager {
             'todo' => 'fa-star',
         ];
 
+        // An open stop in a subsection holds up the rest of its subsection only, not the stops after it.
         $previous = null;
+        $previousinmain = null;
         $index = 0;
         $number = 0;
         foreach ($modinfo->get_section_info_all() as $section) {
@@ -196,12 +198,12 @@ class manager {
                 $completionstate = $states[$cm->id] ?? COMPLETION_INCOMPLETE;
                 $completed = in_array($completionstate, [COMPLETION_COMPLETE, COMPLETION_COMPLETE_PASS]);
                 $failed = $completionstate === COMPLETION_COMPLETE_FAIL;
-                $locked = $options['lock'] && !engine::unlocks($previous);
-                $state = engine::classify($completed, $failed, isset($inreview[$cm->id]), $locked);
-                $previous = $state;
-                // The first stop of a subsection carries its anchor, which the course index links to.
                 $subsection = (int) $cm->sectionnum === (int) $section->section ? 0 : (int) $cm->sectionnum;
                 $isfirst = $subsection && $subsection !== $anchor;
+                $locked = $options['lock'] && !engine::unlocks($subsection && !$isfirst ? $previous : $previousinmain);
+                $state = engine::classify($completed, $failed, isset($inreview[$cm->id]), $locked);
+                $previous = $state;
+                $previousinmain = $subsection ? $previousinmain : $state;
                 $anchor = $subsection;
 
                 if ($state === 'todo' && $result['next'] === null) {
@@ -221,6 +223,7 @@ class manager {
                     'state' => $state,
                     'statelabel' => get_string('state_' . $state, 'format_pathway'),
                     'badgeicon' => $icons[$state],
+                    // The course index links to the anchor of a subsection.
                     'anchor' => $isfirst ? $subsection : 0,
                     'togglebutton' => $cantoggle && $state !== 'locked' && self::is_completed_on_course_page($cm) ?
                         self::export_toggle($cm, $completed) : null,

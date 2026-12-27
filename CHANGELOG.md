@@ -4,7 +4,10 @@
 
 - Teachers can move activities and units with the mouse and with *Move* in the menus again. The course editor did not
   start in this format, and *Move* ended with an error.
-- Activities in subsections are stops on the path. Before, learners did not see them at all.
+- Activities in subsections are stops on the path. Before, learners did not see them at all. In running courses with
+  subsections the path gets longer, so the percentages of units and course go down until these activities are done. XP,
+  levels and achievements stay. On a locked path, open activities in a subsection do not hold up the stops after it, so
+  every stop that was open for a learner stays open.
 - Text and media areas, and links that open directly, have the button *Mark as done* on the path. Before, learners could
   not complete them, and a locked path ended there.
 - Review reminders are sent. The scheduled task stopped with an error on sites where nothing else had loaded the course

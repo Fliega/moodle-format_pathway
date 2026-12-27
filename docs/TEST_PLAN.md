@@ -78,7 +78,8 @@ About 15 minutes.
 - [ ] TP-28 **Nickname** `n<30 & co`: saved and shown exactly like this. (`test_nickname_with_sign`)
 - [ ] TP-29 Leave the leaderboard: the learner is not listed for others any more.
 - [ ] TP-30 **Locked path.** Switch *Lock the path* on: stops after the next one have a lock, no link and no *Mark as done*.
-  A weak spot does not block the way.
+  A weak spot does not block the way. In a unit with a subsection, the stop after the subsection opens without it.
+  (`test_path_locking_with_subsection`)
 - [ ] TP-31 "Hidden solution" is nowhere on the path. "Opens next month" has no link and no button.
 - [ ] TP-32 **Two tabs.** Click *Mark as done* for the same activity in two tabs. XP counts once, and both pages load.
 - [ ] TP-33 Click *Mark for review* three times quickly while the connection is slow: one request, one entry.
@@ -130,7 +131,8 @@ About 15 minutes.
 
 ## When something fails
 
-- [ ] TP-90 Log out in a second tab, then click *Mark for review*: a message appears, and the button works again after login.
+- [ ] TP-90 Log out in a second tab, then click *Mark for review*: the login page or a message appears, and the
+  button works again after login.
 - [ ] TP-91 A connection that needs 6 seconds for each answer: the button is disabled until the answer is there.
 - [ ] TP-92 A linked badge without an image: achievements are still awarded, and the course page loads.
 
