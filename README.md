@@ -3,15 +3,12 @@
 A course format that presents a course as a single path of activities and adds progress tracking, spaced review of
 difficult activities, study plans and a dashboard for teachers.
 
-> Looking for a more advanced course format? Try [Skill tree](https://github.com/Fliega/moodle-format_skilltree)
-> (`format_skilltree`), which shows sections as a map with prerequisites.
-
 [![CI](https://github.com/Fliega/moodle-format_pathway/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Fliega/moodle-format_pathway/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/Fliega/moodle-format_pathway?include_prereleases&label=release)](https://github.com/Fliega/moodle-format_pathway/releases)
 ![Moodle 5.0 to 5.3](https://img.shields.io/badge/Moodle-5.0%20to%205.3-f98012)
 [![License: GPL v3 or later](https://img.shields.io/badge/license-GPL--3.0--or--later-blue)](LICENSE)
 
-[Features](#features) · [Compatibility](#compatibility) · [Installation](#installation) · [Guide](docs/GUIDE.md) ·
+[Features](#features) · [Which format fits](#which-course-format-fits) · [Compatibility](#compatibility) · [Installation](#installation) · [Guide](docs/GUIDE.md) ·
 [Changelog](CHANGELOG.md) · [Support](SUPPORT.md)
 
 ![Course page of a learner with level, streak, daily goal, the next activity, activities due for review and achievements](docs/images/learner-overview.png)
@@ -79,6 +76,21 @@ version.
 **Teacher dashboard**
 
 ![Teacher dashboard with class figures, weak spots by activity, the learner table and team challenges](docs/images/teacher-dashboard.png)
+
+## Which course format fits
+
+Three course formats by the same author cover different needs:
+
+| You need | Format | What it offers | Moodle |
+| --- | --- | --- | --- |
+| Several views of one course, with insights for teachers | [Atlas](https://github.com/Fliega/moodle-format_atlas) | Cards, syllabus, timeline, focus view and skill map; mastery and review questions from quiz answers; rules between sections; master courses and learner records | 4.5 to 5.3 |
+| A map of sections that teachers draw, with prerequisites | [Skill Tree](https://github.com/Fliega/moodle-format_skilltree) | Auto-Build from an existing course, side-quests, testing out, experience points, tiers with badges, map templates, a source for custom reports | 4.5 to 5.3 |
+| One path of activities with points and rewards | **Pathway Map** (this format) | Experience points, levels, streaks, a review queue, study plans, an optional leaderboard, team challenges and a teacher dashboard | 5.0 to 5.3 |
+
+They are separate plugins, and none of them needs another. Several can be installed on one site; each course uses one format.
+Sections, activities, grades and completion stay when a course changes its format. Points, maps and settings of a format are
+not carried over to another one. If only the look of the section list should change, formats such as Tiles, Grid or Onetopic
+are enough.
 
 ## Compatibility
 
@@ -209,5 +221,5 @@ for reduced motion.
 
 ## License
 
-Copyright 2026 [Fliega](https://github.com/Fliega). Licensed under the [GNU General Public License v3 or
+Copyright 2026 [Fliega](http://fliega.com). Licensed under the [GNU General Public License v3 or
 later](LICENSE). Provided without warranty; use at your own risk.
