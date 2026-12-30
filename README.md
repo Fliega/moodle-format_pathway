@@ -3,9 +3,6 @@
 A course format that presents a course as a single path of activities and adds progress tracking, spaced review of
 difficult activities, study plans and a dashboard for teachers.
 
-> Looking for a more advanced course format? Try [Skill tree](https://github.com/Fliega/moodle-format_skilltree)
-> (`format_skilltree`), which shows sections as a map with prerequisites.
-
 [![CI](https://github.com/Fliega/moodle-format_pathway/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Fliega/moodle-format_pathway/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/Fliega/moodle-format_pathway?include_prereleases&label=release)](https://github.com/Fliega/moodle-format_pathway/releases)
 ![Moodle 5.0 to 5.3](https://img.shields.io/badge/Moodle-5.0%20to%205.3-f98012)
