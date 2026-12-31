@@ -10,7 +10,7 @@ Moodle course format that shows all activities as one path, with progress, point
 
 ## Description
 
-`Course format` `course/format/pathway`
+`Course format [course/format/pathway]`
 
 All activities of a course lie on one path, and what went badly comes back for review. Pathway Map is a course format for courses that people work through in order. It needs no other plugin.
 
