@@ -40,7 +40,7 @@ $addons = [
                 'restricttoenrolledcourses' => true,
                 'styles' => [
                     'url' => (new moodle_url('/course/format/pathway/mobile.css'))->out(false),
-                    'version' => '1',
+                    'version' => '2',
                 ],
                 'priority' => 800,
             ],
