@@ -1,3 +1,9 @@
+/**
+ * @package    format_pathway
+ * @copyright  2026 Fliega {@link http://fliega.com}
+ * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
+
 /* Pathway course format. Colours are defined once and reused; the trail is the signature element. */
 .format-pathway {
     --pathway-ink: #1d2b3a;

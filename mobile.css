@@ -1,3 +1,9 @@
+/**
+ * @package    format_pathway
+ * @copyright  2026 Fliega {@link http://fliega.com}
+ * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
+
 /* Styles of the Pathway tab in the Moodle App. The app limits them to this plugin. */
 .pathway-app-level {
     display: flex;
