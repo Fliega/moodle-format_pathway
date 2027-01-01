@@ -22,11 +22,12 @@
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
-import Ajax from 'core/ajax';
+import Log from 'core/log';
 import Notification from 'core/notification';
 import {add as addToast} from 'core/toast';
-import {get_string as getString} from 'core/str';
+import {getString, getStrings} from 'core/str';
 import CourseEvents from 'core_course/events';
+import {request} from 'format_pathway/request';
 
 const SELECTORS = {
     ROOT: '[data-region="pathway"]',
@@ -42,104 +43,70 @@ const SELECTORS = {
 /** Milliseconds to let a toast show before the page refreshes its numbers. */
 const REFRESH_DELAY = 1200;
 
-/**
- * Calls a web service.
- *
- * @param {String} methodname Web service name.
- * @param {Object} args Arguments.
- * @returns {Promise}
- */
-const call = (methodname, args) => Ajax.call([{methodname, args}])[0];
+// Read when the page opens, because without a network there is no way to get them later.
+const texts = {};
 
 /**
- * Shows a toast and then reloads so XP, streak and queue are recalculated.
- *
- * @param {String} message Message to show.
+ * Loads the messages for failed requests.
  */
-const confirmAndRefresh = async(message) => {
-    await addToast(message, {type: 'success'});
-    setTimeout(() => window.location.reload(), REFRESH_DELAY);
+const loadTexts = async() => {
+    const keys = ['errorconnection', 'errorsession'];
+    const strings = await getStrings(keys.map((key) => ({key, component: 'format_pathway'})));
+    keys.forEach((key, index) => {
+        texts[key] = strings[index];
+    });
 };
 
 /**
- * Handles a click on "Got it" or "Still shaky".
+ * Says why a request has failed, below the button and without the server. Moodle has words of its own for what it refuses.
  *
- * @param {Number} courseId Course id.
- * @param {HTMLElement} button The clicked button.
+ * @param {HTMLElement} place Form or entry with the button.
+ * @param {Error} error Error.
  */
-const handleReview = async(courseId, button) => {
-    const item = button.closest('[data-cmid]');
-    const buttons = item.querySelectorAll(SELECTORS.REVIEW);
-    buttons.forEach((element) => {
-        element.disabled = true;
+const fail = (place, error) => {
+    const text = texts[error.errorcode ?? 'errorconnection'] ?? (error.errorcode ? error.message : '');
+    Log.error(error);
+    if (!text) {
+        Notification.exception(error);
+        return;
+    }
+    const box = document.createElement('p');
+    box.className = 'alert alert-danger w-100 mt-2 mb-0';
+    box.dataset.region = 'pathway-error';
+    box.setAttribute('role', 'alert');
+    box.textContent = text;
+    place.append(box);
+};
+
+/**
+ * Sends one change, and reloads the page afterwards so that XP, streak and queue are right. The buttons at this place are
+ * locked until the page is new, so a double click sends one request.
+ *
+ * @param {HTMLElement} place Form or entry with the button.
+ * @param {String} name Web service without the prefix.
+ * @param {Object} args Arguments.
+ * @param {Function} message Gives key and value of the text that confirms it, from the result.
+ */
+const change = async(place, name, args, message) => {
+    const buttons = [...place.querySelectorAll('button')];
+    if (buttons.some((button) => button.disabled)) {
+        return;
+    }
+    document.querySelectorAll('[data-region="pathway-error"]').forEach((box) => box.remove());
+    buttons.forEach((button) => {
+        button.disabled = true;
     });
     try {
-        const result = await call('format_pathway_submit_review', {
-            courseid: courseId,
-            cmid: parseInt(item.dataset.cmid, 10),
-            remembered: button.dataset.remembered === '1',
+        const result = await request(`format_pathway_${name}`, args);
+        setTimeout(() => window.location.reload(), REFRESH_DELAY);
+        const [key, value] = message(result);
+        // The change is stored. A confirmation that cannot be shown is no reason to send it again.
+        getString(key, 'format_pathway', value).then((text) => addToast(text, {type: 'success'})).catch(Log.error);
+    } catch (error) {
+        buttons.forEach((button) => {
+            button.disabled = false;
         });
-        const key = result.mastered ? 'reviewmastered' : 'reviewsaved';
-        await confirmAndRefresh(await getString(key, 'format_pathway', result.xp));
-    } catch (error) {
-        buttons.forEach((element) => {
-            element.disabled = false;
-        });
-        Notification.exception(error);
-    }
-};
-
-/**
- * Saves or removes the study plan.
- *
- * @param {Number} courseId Course id.
- * @param {Number} targetDate Target timestamp, 0 to remove.
- * @param {Number} dailyGoal Daily XP goal.
- */
-const savePlan = async(courseId, targetDate, dailyGoal) => {
-    try {
-        await call('format_pathway_save_plan', {courseid: courseId, targetdate: targetDate, dailygoal: dailyGoal});
-        await confirmAndRefresh(await getString('plansaved', 'format_pathway'));
-    } catch (error) {
-        Notification.exception(error);
-    }
-};
-
-/**
- * Marks an activity for review, or removes the mark.
- *
- * @param {Number} courseId Course id.
- * @param {HTMLElement} button The clicked button.
- */
-const handleFlag = async(courseId, button) => {
-    const flag = button.dataset.flag === '1';
-    button.disabled = true;
-    try {
-        await call('format_pathway_toggle_review', {
-            courseid: courseId,
-            cmid: parseInt(button.dataset.cmid, 10),
-            flag,
-        });
-        await confirmAndRefresh(await getString(flag ? 'flagadded' : 'flagremoved', 'format_pathway'));
-    } catch (error) {
-        button.disabled = false;
-        Notification.exception(error);
-    }
-};
-
-/**
- * Joins, updates or leaves the leaderboard.
- *
- * @param {Number} courseId Course id.
- * @param {Boolean} joined Whether the learner takes part.
- * @param {String} nickname Optional nickname.
- */
-const saveBoard = async(courseId, joined, nickname) => {
-    try {
-        await call('format_pathway_set_leaderboard', {courseid: courseId, joined, nickname});
-        await confirmAndRefresh(await getString('boardsaved', 'format_pathway'));
-    } catch (error) {
-        Notification.exception(error);
+        fail(place, error);
     }
 };
 
@@ -154,43 +121,43 @@ export const init = (courseId) => {
         return;
     }
 
+    loadTexts().catch(Log.error);
+
     root.addEventListener('click', (event) => {
-        const reviewButton = event.target.closest(SELECTORS.REVIEW);
-        if (reviewButton) {
-            handleReview(courseId, reviewButton);
-            return;
-        }
-        const flagButton = event.target.closest(SELECTORS.FLAG);
-        if (flagButton) {
-            handleFlag(courseId, flagButton);
-            return;
-        }
-        if (event.target.closest(SELECTORS.CLEAR_PLAN)) {
-            savePlan(courseId, 0, 30);
-            return;
-        }
-        if (event.target.closest(SELECTORS.LEAVE_BOARD)) {
-            saveBoard(courseId, false, '');
+        const button = event.target.closest('button[data-action]');
+        const cmid = parseInt(button?.closest('[data-cmid]')?.dataset.cmid, 10);
+        if (button?.matches(SELECTORS.REVIEW)) {
+            const args = {courseid: courseId, cmid, remembered: button.dataset.remembered === '1'};
+            const message = ({mastered, xp}) => [mastered ? 'reviewmastered' : 'reviewsaved', xp];
+            change(button.closest('li'), 'submit_review', args, message);
+        } else if (button?.matches(SELECTORS.FLAG)) {
+            const flag = button.dataset.flag === '1';
+            const args = {courseid: courseId, cmid, flag};
+            change(button.parentElement, 'toggle_review', args, () => [flag ? 'flagadded' : 'flagremoved']);
+        } else if (button?.matches(SELECTORS.CLEAR_PLAN)) {
+            change(button.form, 'save_plan', {courseid: courseId, targetdate: 0, dailygoal: 30}, () => ['plansaved']);
+        } else if (button?.matches(SELECTORS.LEAVE_BOARD)) {
+            change(button.form, 'set_leaderboard', {courseid: courseId, joined: false, nickname: ''}, () => ['boardsaved']);
         }
     });
 
     root.addEventListener('submit', (event) => {
-        const boardForm = event.target.closest(SELECTORS.BOARD_FORM);
-        if (boardForm) {
+        const form = event.target;
+        if (form.matches(SELECTORS.BOARD_FORM)) {
             event.preventDefault();
-            saveBoard(courseId, true, boardForm.querySelector('input[type="text"]').value.trim());
-            return;
+            const nickname = form.querySelector('input[type="text"]').value.trim();
+            change(form, 'set_leaderboard', {courseid: courseId, joined: true, nickname}, () => ['boardsaved']);
+        } else if (form.matches(SELECTORS.PLAN_FORM)) {
+            event.preventDefault();
+            // Noon avoids timezone edge cases around midnight.
+            const noon = new Date(`${form.querySelector('input[type="date"]').value}T12:00:00`);
+            const args = {
+                courseid: courseId,
+                targetdate: Math.floor(noon.getTime() / 1000),
+                dailygoal: parseInt(form.querySelector('select').value, 10),
+            };
+            change(form, 'save_plan', args, () => ['plansaved']);
         }
-        const form = event.target.closest(SELECTORS.PLAN_FORM);
-        if (!form) {
-            return;
-        }
-        event.preventDefault();
-        const date = form.querySelector('input[type="date"]').value;
-        const goal = parseInt(form.querySelector('select').value, 10);
-        // Noon avoids timezone edge cases around midnight.
-        const timestamp = Math.floor(new Date(`${date}T12:00:00`).getTime() / 1000);
-        savePlan(courseId, timestamp, goal);
     });
 
     // The button of Moodle changes only itself; the path, XP and achievements need a new page.

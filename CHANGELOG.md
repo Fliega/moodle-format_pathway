@@ -1,5 +1,22 @@
 # Changelog
 
+## 1.0.2 - 2027-01-01
+
+- When the login had ended, a nickname or a study plan was lost, because the page for the login opened. The text now stays,
+  with a message, and can be sent after a login in another tab.
+- Without a connection, and when the server does not answer for 30 seconds, one sentence below the button says so. Before, a
+  technical error appeared, or the button stayed disabled for ever.
+- A double click on *Save plan*, *Remove plan*, *Join leaderboard* or *Leave leaderboard* sends one request. Two requests at the
+  same moment no longer end with a database error.
+- Groups used only for messages no longer count as separate groups on the dashboard and the leaderboard.
+- Weak spots by activity no longer count learners who have left the course or are suspended, and no longer show the names of
+  hidden activities to people who may not see them.
+- Names of challenges may contain `<`, as in "Week of p<0.05".
+- Restoring a course brings goals, multipliers and levels of a changed backup file back into their limits.
+- The privacy information names the time at which a study plan was made and an activity became a weak spot, and the export has
+  both.
+- Texts such as "1 lessons" and "1 members" are gone.
+
 ## 1.0.1 - 2026-12-26
 
 - Teachers can move activities and units with the mouse and with *Move* in the menus again. The course editor did not
@@ -119,7 +136,7 @@ Security release. Updating is recommended for every site.
   XP, weak spots, study plans, earned achievements and leaderboard membership are included with user data.
   Activity-linked XP and weak spots follow the restored activity, and the badge map follows the restored course badge.
 - PHPUnit coverage for backup and restore.
-- Author and copyright headers normalised to `@author Fliega` and `@copyright 2026 Fliega {@link https://github.com/Fliega}`.
+- Author and copyright headers normalised to `@author Fliega` and `@copyright 2026 Fliega {@link http://fliega.com}`.
 
 ## 0.3.0
 

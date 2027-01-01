@@ -277,4 +277,24 @@ final class backup_restore_test extends \advanced_testcase {
             $this->assertFalse($DB->record_exists('format_pathway_' . $table, ['courseid' => $newcourseid]), $table);
         }
     }
+
+    /**
+     * A file with figures the forms would refuse is brought back into their limits.
+     */
+    public function test_restore_of_impossible_values(): void {
+        global $DB;
+        $this->resetAfterTest();
+        $this->setAdminUser();
+        [$course] = $this->seed();
+        $DB->set_field('format_pathway_challenge', 'goalxp', 0, ['courseid' => $course->id]);
+        $DB->set_field('format_pathway_challenge', 'multiplier', 9000, ['courseid' => $course->id]);
+        $DB->set_field('format_pathway_review', 'box', 77, ['courseid' => $course->id]);
+        $DB->set_field('format_pathway_plan', 'dailygoal', 0, ['courseid' => $course->id]);
+
+        $key = ['courseid' => $this->backup_and_restore($course, true)];
+        $challenge = $DB->get_record('format_pathway_challenge', $key, '*', MUST_EXIST);
+        $this->assertEquals([1, 100], [$challenge->goalxp, $challenge->multiplier]);
+        $this->assertEquals(5, $DB->get_field('format_pathway_review', 'box', $key, MUST_EXIST));
+        $this->assertEquals(5, $DB->get_field('format_pathway_plan', 'dailygoal', $key, MUST_EXIST));
+    }
 }

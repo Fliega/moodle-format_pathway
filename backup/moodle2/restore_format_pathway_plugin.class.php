@@ -83,13 +83,15 @@ class restore_format_pathway_plugin extends restore_format_plugin {
     public function process_format_pathway_challenge($data) {
         global $DB;
         $data = (object) $data;
+        // A file can come from anywhere, so nothing gets in that the form would refuse.
+        $multiplier = (int) ($data->multiplier ?? 100);
         $DB->insert_record('format_pathway_challenge', (object) [
             'courseid' => $this->task->get_courseid(),
-            'name' => $data->name,
+            'name' => \core_text::substr((string) $data->name, 0, 100),
             'timestart' => $this->apply_date_offset($data->timestart),
             'timeend' => $this->apply_date_offset($data->timeend),
-            'goalxp' => (int) $data->goalxp,
-            'multiplier' => (int) ($data->multiplier ?? 100),
+            'goalxp' => max(1, (int) $data->goalxp),
+            'multiplier' => in_array($multiplier, \format_pathway\local\teamwork::MULTIPLIERS, true) ? $multiplier : 100,
             'timecreated' => (int) $data->timecreated,
         ]);
     }
@@ -142,7 +144,7 @@ class restore_format_pathway_plugin extends restore_format_plugin {
             'courseid' => $courseid,
             'userid' => $userid,
             'targetdate' => $data->targetdate ? $this->apply_date_offset($data->targetdate) : 0,
-            'dailygoal' => (int) $data->dailygoal,
+            'dailygoal' => max(5, min(1000, (int) $data->dailygoal)),
             'timecreated' => (int) $data->timecreated,
             'timemodified' => (int) $data->timemodified,
         ]);
@@ -184,7 +186,7 @@ class restore_format_pathway_plugin extends restore_format_plugin {
         $DB->insert_record('format_pathway_board', (object) [
             'courseid' => $courseid,
             'userid' => $userid,
-            'nickname' => $data->nickname,
+            'nickname' => \core_text::substr((string) $data->nickname, 0, 40),
             'timecreated' => (int) $data->timecreated,
         ]);
     }
@@ -248,7 +250,7 @@ class restore_format_pathway_plugin extends restore_format_plugin {
             'courseid' => $this->task->get_courseid(),
             'userid' => $userid,
             'cmid' => $cmid,
-            'box' => (int) $data->box,
+            'box' => max(1, min(\format_pathway\local\engine::MAX_BOX, (int) $data->box)),
             'nextreview' => $data->nextreview ? $this->apply_date_offset($data->nextreview) : 0,
             'reason' => $data->reason,
             'timecreated' => (int) $data->timecreated,

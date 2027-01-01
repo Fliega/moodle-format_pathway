@@ -91,7 +91,8 @@ if ($canmanage && $action === 'deletechallenge') {
     $challenge = $DB->get_record('format_pathway_challenge', ['id' => $id, 'courseid' => $courseid], '*', MUST_EXIST);
     $confirmurl = new moodle_url($pageurl, ['action' => 'deletechallenge', 'id' => $id, 'confirm' => 1, 'sesskey' => sesskey()]);
     echo $OUTPUT->header();
-    echo $OUTPUT->confirm(get_string('challengedeleteconfirm', 'format_pathway', s($challenge->name)), $confirmurl, $pageurl);
+    $name = teamwork::format_name((string) $challenge->name, $context);
+    echo $OUTPUT->confirm(get_string('challengedeleteconfirm', 'format_pathway', $name), $confirmurl, $pageurl);
     echo $OUTPUT->footer();
     exit;
 }

@@ -125,3 +125,41 @@ Feature: The pathway map shows progress, rewards and weak spots
     And I click on "Unit 2" "link" in the "Move activity" "dialogue"
     Then I should see "Page one" in the "Unit 2" "section"
     And I should not see "Page one" in the "Start here" "section"
+
+  Scenario: After a long break a teacher logs in and is back at the dashboard
+    Given the following "users" exist:
+      | username        | firstname | lastname |
+      | marybrindlewood | Mary      | Brindle  |
+    And the following "course enrolments" exist:
+      | user            | course | role           |
+      | marybrindlewood | C1     | editingteacher |
+    And I am on the "C1" "course" page logged in as "marybrindlewood"
+    And I click on "Teacher dashboard" "link" in the "region-main" "region"
+    When the session of "marybrindlewood" ends for the pathway format
+    And I press "Create challenge"
+    And I set the field "Username" to "marybrindlewood"
+    And I set the field "Password" to "marybrindlewood"
+    And I press "Log in"
+    Then I should see "Weak spots by activity"
+    When I set the field "Challenge name" to "Week of p<0.05 & more"
+    And I press "Create challenge"
+    Then I should see "Challenge created"
+    And I should see "Week of p<0.05 & more"
+    When I click on "Delete" "link" in the "Week of p<0.05 & more" "table_row"
+    Then I should see "Week of p<0.05 & more"
+
+  @javascript
+  Scenario: A learner whose login has ended keeps the nickname
+    Given the following "users" exist:
+      | username        | firstname | lastname |
+      | marybrindlewood | Mary      | Brindle  |
+    And the following "course enrolments" exist:
+      | user            | course | role    |
+      | marybrindlewood | C1     | student |
+    And I am on the "C1" "course" page logged in as "marybrindlewood"
+    And I click on "Leaderboard" "text"
+    And I set the field "Nickname (optional)" to "n<30 & co"
+    When the session of "marybrindlewood" ends for the pathway format
+    And I press "Join leaderboard"
+    Then I should see "Your login has ended, so nothing was saved."
+    And the field "Nickname (optional)" matches value "n<30 & co"

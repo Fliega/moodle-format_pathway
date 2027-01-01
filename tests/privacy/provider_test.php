@@ -61,8 +61,15 @@ final class provider_test extends provider_testcase {
      * Metadata lists every table, the reminder preference and the messaging link.
      */
     public function test_get_metadata(): void {
+        global $DB;
         $items = provider::get_metadata(new collection('format_pathway'))->get_collection();
         $this->assertCount(7, $items);
+        foreach ($items as $item) {
+            if ($item instanceof \core_privacy\local\metadata\types\database_table) {
+                $columns = array_diff(array_keys($DB->get_columns($item->get_name())), ['id']);
+                $this->assertEqualsCanonicalizing($columns, array_keys($item->get_privacy_fields()), $item->get_name());
+            }
+        }
     }
 
     /**
@@ -106,6 +113,8 @@ final class provider_test extends provider_testcase {
         $this->assertCount(1, $data->xp);
         $this->assertCount(1, $data->weakspots);
         $this->assertSame(30, $data->plan['dailygoal']);
+        $this->assertNotEmpty($data->plan['timecreated']);
+        $this->assertNotEmpty($data->weakspots[0]['timecreated']);
         $this->assertCount(1, $data->badges);
         $this->assertSame('Ace', $data->leaderboard['nickname']);
     }

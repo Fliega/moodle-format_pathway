@@ -70,6 +70,19 @@ class teamwork {
     }
 
     /**
+     * Name of a challenge as HTML. Moodle would read "p<0.05" as the start of a tag and cut it there, so the name is escaped
+     * first, unless it holds the tags of a text in several languages.
+     *
+     * @param string $name Name as it is stored.
+     * @param \context $context Course context.
+     * @return string
+     */
+    public static function format_name(string $name, \context $context): string {
+        $islanguages = (bool) preg_match('~<(span|lang)\b[^>]*\blang=~i', $name);
+        return format_string($islanguages ? $name : s($name), true, ['context' => $context]);
+    }
+
+    /**
      * Deletes a challenge of this course. Earned XP is not affected.
      *
      * @param int $id Challenge id.
@@ -202,7 +215,7 @@ class teamwork {
         $multiplier = (int) $challenge->multiplier;
         return [
             'id' => (int) $challenge->id,
-            'name' => format_string($challenge->name, true, ['context' => $context]),
+            'name' => self::format_name((string) $challenge->name, $context),
             'multiplier' => $multiplier,
             'hasboost' => $multiplier > 100,
             'boost' => self::multiplier_label($multiplier),
@@ -262,7 +275,7 @@ class teamwork {
             $status = $now < $record->timestart ? 'upcoming' : ($now > $record->timeend ? 'ended' : 'active');
             $rows[] = [
                 'id' => (int) $record->id,
-                'name' => format_string($record->name, true, ['context' => $context]),
+                'name' => self::format_name((string) $record->name, $context),
                 'start' => userdate((int) $record->timestart, $format),
                 'end' => userdate((int) $record->timeend, $format),
                 'goalxp' => (int) $record->goalxp,

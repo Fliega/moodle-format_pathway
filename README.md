@@ -84,19 +84,21 @@ also run on Moodle 4.5. [Compare them](docs/reference.md#which-course-format-fit
 ## Quality
 
 <details>
-<summary>145 unit tests, and the path of 300 learners checked against the database. The Moodle App itself was not used.</summary>
+<summary>151 unit tests, and the path of 300 learners checked against the database. The Moodle App itself was not used.</summary>
 
 <br>
 
-| What | How much (version 1.0.1, Moodle 5.3) |
+| What | How much (version 1.0.2, Moodle 5.3; rows marked * are from 1.0.1) |
 |---|---|
-| Unit tests | 145 tests with 615 checks, PostgreSQL and MariaDB |
-| Browser tests | 13 scenarios with 190 steps in Chrome |
-| Realistic trial | 300 learners in 6 groups; path and points compared with separate database queries, no difference |
-| Large courses | formats switched and courses edited with 1, 50 and 150 units |
-| Update | from 1.0.0 with 300 learners and 100,000 rows of points in 8 seconds |
+| Unit tests | 151 tests with 611 checks, PostgreSQL and MariaDB |
+| Browser tests | 13 scenarios with 180 steps in Chrome |
+| JavaScript tests | 16 tests in Node.js 22, among them a silent server and an ended login |
+| Realistic trial * | 300 learners in 6 groups; path and points compared with separate database queries, no difference |
+| Large courses * | formats switched and courses edited with 1, 50 and 150 units |
+| Update * | from 1.0.0 with 300 learners and 100,000 rows of points in 8 seconds |
 
-The import was tried with version 21.1 of Level Up XP. For the Moodle App, only the content was checked on the server. The
+The import was last tried with version 1.0.1 and Level Up XP 21.1; its 7 unit tests and 2 browser scenarios need that plugin and are not in
+the figures. For the Moodle App, only the content was checked on the server. The
 figures do not replace a trial on your own site; the [test plan](docs/TEST_PLAN.md) shows how to repeat them.
 
 </details>

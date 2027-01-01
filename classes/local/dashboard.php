@@ -61,7 +61,7 @@ class dashboard {
         $separate = (int) groups_get_course_groupmode($this->course) === SEPARATEGROUPS &&
             !has_capability('moodle/site:accessallgroups', $this->context);
         $options = $separate ? [] : [0 => get_string('allparticipants')];
-        foreach (groups_get_all_groups($this->course->id, $separate ? (int) $USER->id : 0) as $group) {
+        foreach (groups_get_all_groups($this->course->id, $separate ? (int) $USER->id : 0, 0, 'g.*', false, true) as $group) {
             $options[(int) $group->id] = format_string($group->name, true, ['context' => $this->context]);
         }
         return $options;
@@ -108,14 +108,16 @@ class dashboard {
         if ($groupid === self::NO_GROUP) {
             return [];
         }
-        $params = ['courseid' => $this->course->id, 'now' => time()];
-        $join = $this->group_join($groupid, 'r.userid', $params);
+        // The same people as in the table of learners: who has left or is suspended is not counted.
+        [$people, $params] = get_enrolled_sql($this->context, self::LEARNER_CAPABILITY, $groupid, true);
+        $params += ['courseid' => $this->course->id, 'now' => time()];
         $sql = "SELECT r.cmid, COUNT(DISTINCT r.userid) AS learners, AVG(r.box) AS avgbox,
                        SUM(CASE WHEN r.reason = 'failed' THEN 1 ELSE 0 END) AS failedcount,
                        SUM(CASE WHEN r.reason = 'lowgrade' THEN 1 ELSE 0 END) AS lowcount,
                        SUM(CASE WHEN r.reason = 'manual' THEN 1 ELSE 0 END) AS manualcount,
                        SUM(CASE WHEN r.nextreview <= :now THEN 1 ELSE 0 END) AS duecount
-                  FROM {format_pathway_review} r $join
+                  FROM {format_pathway_review} r
+                  JOIN ($people) people ON people.id = r.userid
                  WHERE r.courseid = :courseid
               GROUP BY r.cmid
               ORDER BY learners DESC, r.cmid ASC";
@@ -124,7 +126,7 @@ class dashboard {
             return [];
         }
 
-        $classsize = max(1, count_enrolled_users($this->context, self::LEARNER_CAPABILITY, $groupid));
+        $classsize = max(1, count_enrolled_users($this->context, self::LEARNER_CAPABILITY, $groupid, true));
         $cms = get_fast_modinfo($this->course)->get_cms();
         $rows = [];
         foreach ($records as $record) {
@@ -133,6 +135,10 @@ class dashboard {
                 continue;
             }
             $cm = $cms[$record->cmid];
+            if (!$cm->uservisible) {
+                // Not everybody who may open the dashboard may know about hidden activities.
+                continue;
+            }
             $rows[] = [
                 'cmid' => (int) $record->cmid,
                 'name' => $cm->get_formatted_name(),
