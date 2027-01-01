@@ -53,6 +53,7 @@ final class dashboard_test extends \advanced_testcase {
         $managera->add_review($cmids[1], 'manual');
         $managerb->add_review($cmids[0], 'lowgrade');
         $managera->award_xp($cmids[0], 10, 'completion');
+        $this->setAdminUser();
         return [$course, $learners, $cmids];
     }
 
@@ -171,5 +172,69 @@ final class dashboard_test extends \advanced_testcase {
         $this->setUser($teacher);
         $this->assertSame([0], array_keys((new dashboard($course))->get_group_options()));
         $this->assertSame(0, (new dashboard($course))->get_visible_group($hidden));
+    }
+
+    /**
+     * Groups that are only for messages do not open the progress of their members.
+     */
+    public function test_messaging_groups(): void {
+        global $DB;
+        $this->resetAfterTest();
+        [$course, $learners] = $this->create_setup();
+        $generator = $this->getDataGenerator();
+        $teacher = $generator->create_and_enrol($course, 'teacher');
+        $chat = $generator->create_group(['courseid' => $course->id, 'name' => 'Chat', 'participation' => 0]);
+        foreach ([$teacher, $learners['a'], $learners['b']] as $user) {
+            $generator->create_group_member(['groupid' => $chat->id, 'userid' => $user->id]);
+        }
+
+        $this->setAdminUser();
+        $this->assertSame([0], array_keys((new dashboard($course))->get_group_options()));
+
+        $DB->set_field('course', 'groupmode', SEPARATEGROUPS, ['id' => $course->id]);
+        $course = get_course($course->id);
+        $this->setUser($teacher);
+        $dashboard = new dashboard($course);
+        foreach ([0, (int) $chat->id] as $requested) {
+            $groupid = $dashboard->get_visible_group($requested);
+            $this->assertSame([], $dashboard->get_learners($groupid));
+            $this->assertSame([], $dashboard->get_hotspots($groupid));
+        }
+    }
+
+    /**
+     * Who may see the dashboard but no hidden activities does not read their names there.
+     */
+    public function test_hotspots_of_hidden_activities(): void {
+        $this->resetAfterTest();
+        [$course, , $cmids] = $this->create_setup();
+        $role = $this->getDataGenerator()->create_role();
+        assign_capability('format/pathway:viewdashboard', CAP_ALLOW, $role, \context_system::instance());
+        $tutor = $this->getDataGenerator()->create_and_enrol($course, 'student');
+        role_assign($role, $tutor->id, \context_course::instance($course->id));
+        set_coursemodule_visible($cmids[0], 0);
+        $course = get_course($course->id);
+
+        $this->setUser($tutor);
+        $this->assertSame([$cmids[1]], array_column((new dashboard($course))->get_hotspots(), 'cmid'));
+        $this->setAdminUser();
+        $this->assertCount(2, (new dashboard($course))->get_hotspots());
+    }
+
+    /**
+     * The weak spots count the people of the learner table: nobody who has left or is suspended, and the share fits to it.
+     */
+    public function test_hotspots_after_leaving(): void {
+        $this->resetAfterTest();
+        [$course, $learners, $cmids] = $this->create_setup();
+        $manual = enrol_get_plugin('manual');
+        $instances = enrol_get_instances($course->id, true);
+        $instance = array_values(array_filter($instances, static fn(\stdClass $one): bool => $one->enrol === 'manual'))[0];
+        $manual->update_user_enrol($instance, $learners['b']->id, ENROL_USER_SUSPENDED);
+
+        $hotspots = (new dashboard($course))->get_hotspots();
+        $this->assertSame($cmids, array_column($hotspots, 'cmid'));
+        $this->assertSame([1, 1], array_column($hotspots, 'learners'));
+        $this->assertSame([50, 50], array_column($hotspots, 'share'));
     }
 }

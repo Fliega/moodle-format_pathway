@@ -717,4 +717,78 @@ final class manager_test extends \advanced_testcase {
         $this->assertTrue(course_get_format($course)->supports_ajax()->capable);
         $this->assertTrue(course_get_format($course)->supports_components());
     }
+
+    /**
+     * A group that is only for messages shows nobody to each other on the leaderboard.
+     */
+    public function test_leaderboard_messaging_group(): void {
+        global $DB;
+        $this->resetAfterTest();
+        [$course, $learner] = $this->create_course(1);
+        $generator = $this->getDataGenerator();
+        $mate = $generator->create_and_enrol($course, 'student');
+        $group = $generator->create_group(['courseid' => $course->id, 'participation' => 0]);
+        foreach ([$learner, $mate] as $user) {
+            $generator->create_group_member(['groupid' => $group->id, 'userid' => $user->id]);
+            (new manager($course, (int) $user->id))->set_board(true, 'User ' . $user->id);
+        }
+        $DB->set_field('course', 'groupmode', SEPARATEGROUPS, ['id' => $course->id]);
+        $course = get_course($course->id);
+
+        $this->setUser($learner);
+        $names = array_column((new manager($course, (int) $learner->id))->get_leaderboard()['alltime'], 'name');
+        $this->assertSame(['User ' . $learner->id], $names);
+    }
+
+    /**
+     * Two requests at the same moment both find nothing stored yet. The database lets one of them in, and nobody sees an error.
+     */
+    public function test_saved_twice_at_once(): void {
+        global $DB;
+        $this->resetAfterTest();
+        [$course, $learner, $cmids] = $this->create_course(1);
+        $manager = new manager($course, (int) $learner->id);
+        $calls = [
+            static fn() => $manager->add_review($cmids[0], 'manual'),
+            static fn() => $manager->save_plan(time() + WEEKSECS, 45),
+            static fn() => $manager->set_board(true, 'Ace'),
+        ];
+        array_walk($calls, static fn(\Closure $call) => $call());
+
+        // A database that has not seen the first request yet when the second one looks.
+        $real = $DB;
+        $DB = new class ($real) {
+            /**
+             * Constructor.
+             *
+             * @param \moodle_database $real The database.
+             */
+            public function __construct(
+                /** @var \moodle_database The database. */
+                private \moodle_database $real
+            ) {
+            }
+
+            /**
+             * Passes everything on, except for the first look at the tables of the plugin.
+             *
+             * @param string $name Method.
+             * @param array $args Arguments.
+             * @return mixed
+             */
+            public function __call(string $name, array $args): mixed {
+                $islook = in_array($name, ['record_exists', 'get_record'], true) && str_starts_with($args[0], 'format_pathway_');
+                return $islook ? false : $this->real->$name(...$args);
+            }
+        };
+        try {
+            array_walk($calls, static fn(\Closure $call) => $call());
+        } finally {
+            $DB = $real;
+        }
+        foreach (['review', 'plan', 'board'] as $table) {
+            $this->assertSame(1, $DB->count_records("format_pathway_$table", ['userid' => $learner->id]), $table);
+        }
+        $this->assertSame('Ace', $manager->get_leaderboard()['nickname']);
+    }
 }

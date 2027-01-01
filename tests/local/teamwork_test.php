@@ -277,4 +277,43 @@ final class teamwork_test extends \advanced_testcase {
         $DB->delete_records('groups_members', ['userid' => $learners['c']->id]);
         $this->assertSame([], $names($course, $learners['c']));
     }
+
+    /**
+     * Names of challenges as people type them, and what the page shows.
+     *
+     * @return array
+     */
+    public static function name_provider(): array {
+        $languages = '<span lang="en" class="multilang">Sprint</span><span lang="de" class="multilang">Lauf</span>';
+        return [
+            'less than' => ['Week of p<0.05 & n>30', 'Week of p&lt;0.05 &amp; n&gt;30'],
+            'looks like a tag' => ['<b>Ann</b> "wins"', '&lt;b&gt;Ann&lt;/b&gt; &quot;wins&quot;'],
+            'script' => ['<script>alert(1)</script>', '&lt;script&gt;alert(1)&lt;/script&gt;'],
+            'languages' => [$languages, 'Sprint'],
+        ];
+    }
+
+    /**
+     * Names are complete and harmless everywhere.
+     *
+     * @dataProvider name_provider
+     * @param string $name As typed.
+     * @param string $html On the page.
+     */
+    public function test_names(string $name, string $html): void {
+        $this->resetAfterTest();
+        $this->setAdminUser();
+        filter_set_global_state('multilang', TEXTFILTER_ON);
+        filter_set_applies_to_strings('multilang', true);
+        [$course] = $this->create_setup();
+        $values = ['name' => $name, 'timestart' => time() - HOURSECS, 'timeend' => time() + DAYSECS, 'goalxp' => 100];
+        \format_pathway\form\challenge_form::mock_submit($values + ['multiplier' => 100]);
+        $data = (new \format_pathway\form\challenge_form())->get_data();
+        $this->assertSame($name, $data->name);
+
+        $teamwork = new teamwork($course);
+        $teamwork->create_challenge($data->name, time() - HOURSECS, time() + DAYSECS, 100);
+        $this->assertSame($html, $teamwork->get_challenge_list()[0]['name']);
+        $this->assertSame($html, $teamwork->get_active_view(0)['name']);
+    }
 }

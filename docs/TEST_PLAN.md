@@ -41,6 +41,7 @@ To start again, delete the course and the users whose names start with `pw_`.
 | Unit tests | `vendor/bin/phpunit --testsuite format_pathway_testsuite` | no failure; the tests of the import are skipped without `block_xp` |
 | One test | `vendor/bin/phpunit --filter test_grade_after_completion` | no failure |
 | Browser | `php admin/tool/behat/cli/run.php --tags=@format_pathway` | all scenarios pass |
+| Scripts in the browser | `node --test 'tests/js/*.test.mjs'` in the folder of the plugin, Node 22.15 or newer | no failure |
 | Code style | `moodle-plugin-ci phpcs --max-warnings 0` | no output |
 | JavaScript, styles | `moodle-plugin-ci grunt --max-lint-warnings 0` | `amd/build` unchanged |
 
@@ -84,7 +85,13 @@ About 15 minutes.
   (`test_path_locking_with_subsection`)
 - [ ] TP-31 "Hidden solution" is nowhere on the path. "Opens next month" has no link and no button.
 - [ ] TP-32 **Two tabs.** Click *Mark as done* for the same activity in two tabs. XP counts once, and both pages load.
-- [ ] TP-33 Click *Mark for review* three times quickly while the connection is slow: one request, one entry.
+- [ ] TP-33 Click *Mark for review* three times quickly while the connection is slow: one request, one entry. The same
+  with *Save plan* and *Join leaderboard*. (`pathway.test.mjs`, `test_saved_twice_at_once`)
+- [ ] TP-35 A plan for tomorrow with one stop left: "Lessons: 1, reviews: 0", and no "1 lessons" anywhere.
+- [ ] TP-36 `pw_s6` and `pw_s7` are only in a group with *Participation* switched off, and the course has separate groups:
+  on the leaderboard each sees only the own name. (`test_leaderboard_messaging_group`)
+- [ ] TP-37 Unit 1 hidden, unit 2 and a page of unit 4 opening next week, a page of unit 3 hidden: none of these activities
+  is named or counted, neither on the path nor in the weak spots nor in the app. (`test_hidden_things`)
 
 ## Teachers
 
@@ -98,11 +105,20 @@ About 15 minutes.
   teams. XP during the challenge is doubled. (`teamwork_test`, Behat)
 - [ ] TP-45 **Badge.** Link "First step" to an active course badge. The next learner who earns it has the badge, once.
 - [ ] TP-46 Delete a unit with weak spots: they disappear for the learners, their XP stays. (`section_deletion_test`, Behat)
+- [ ] TP-47 Call a challenge "Week of p<0.05 & more" and another one `<b>Ann</b>`: both names are complete on the dashboard, in
+  the question before *Delete* and on the page of a learner. (`test_names`, Behat)
+- [ ] TP-48 `pw_tutor` is in a group with *Participation* switched off: it is not in the group menu, and its members are not shown.
+  (`test_messaging_groups`)
+- [ ] TP-49 Suspend a learner with weak spots: the numbers of *Weak spots by activity* go down, and the share fits the number of
+  learners above. (`test_hotspots_after_leaving`)
 
 ## Course administration
 
 - [ ] TP-50 **Other formats.** Switch to weeks, social and single activity and back. Units, activities, XP and weak spots are
-  the same as before.
+  the same as before. An activity completed in the other format counts as done, without XP.
+  (`test_other_format_and_back`)
+- [ ] TP-56 Change the multiplier in a backup file to 9000 and restore it: the challenge has no bonus.
+  (`test_restore_of_impossible_values`)
 - [ ] TP-51 **Backup** with user data, restored into a new course: XP, weak spots, plans, achievements and nicknames are the
   same for each learner. (`backup_restore_test`)
 - [ ] TP-52 *Copy course* and *Import*: units, activities and the settings of the format are there, nothing of the learners.
@@ -133,10 +149,14 @@ About 15 minutes.
 
 ## When something fails
 
-- [ ] TP-90 Log out in a second tab, then click *Mark for review*: the login page or a message appears, and the
-  button works again after login.
-- [ ] TP-91 A connection that needs 6 seconds for each answer: the button is disabled until the answer is there.
+- [ ] TP-90 Type a nickname, log out in a second tab, then press *Join leaderboard*: a message says that the login has ended, and
+  the nickname stays. Log in as the same person in the second tab and press again: it is saved. Log in as somebody else
+  instead: nothing is sent. (Behat, `pathway.test.mjs`)
+- [ ] TP-91 A connection that needs 6 seconds for each answer: the button is disabled until the answer is there. Without an
+  answer, a message appears after 30 seconds. (`pathway.test.mjs`)
 - [ ] TP-92 A linked badge without an image: achievements are still awarded, and the course page loads.
+- [ ] TP-93 Open the dashboard, log out in another tab and press *Create challenge*: after the login the dashboard opens again.
+  (Behat)
 
 ## Real test
 

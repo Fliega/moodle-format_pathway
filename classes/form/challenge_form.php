@@ -37,7 +37,8 @@ class challenge_form extends \moodleform {
         $mform = $this->_form;
 
         $mform->addElement('text', 'name', get_string('challengename', 'format_pathway'), ['size' => 40, 'maxlength' => 100]);
-        $mform->setType('name', PARAM_TEXT);
+        // Names such as "p<0.05" stay as they are typed; they are escaped where they are shown.
+        $mform->setType('name', PARAM_RAW_TRIMMED);
         $mform->addRule('name', null, 'required', null, 'client');
 
         $mform->addElement('date_time_selector', 'timestart', get_string('challengestart', 'format_pathway'));
@@ -75,6 +76,9 @@ class challenge_form extends \moodleform {
      */
     public function validation($data, $files) {
         $errors = parent::validation($data, $files);
+        if (trim($data['name']) === '') {
+            $errors['name'] = get_string('required');
+        }
         if ($data['timeend'] <= $data['timestart']) {
             $errors['timeend'] = get_string('challengeenderror', 'format_pathway');
         }

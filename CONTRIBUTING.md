@@ -33,6 +33,12 @@ vendor/bin/phpunit --testsuite format_pathway_testsuite
 php admin/tool/behat/cli/run.php --tags=@format_pathway
 ```
 
+In the folder of the plugin, with Node 22.15 or newer and nothing to install:
+
+```bash
+node --test 'tests/js/*.test.mjs'
+```
+
 The [test plan](docs/TEST_PLAN.md) has the test data and the cases to go through by hand. A fixed fault adds or changes a
 case there.
 

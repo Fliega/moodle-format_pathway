@@ -69,6 +69,7 @@ final class export_test extends \advanced_testcase {
      */
     public function test_rows(): void {
         $this->resetAfterTest();
+        $this->setAdminUser();
         $generator = $this->getDataGenerator();
         $course = $generator->create_course(['format' => 'pathway', 'enablecompletion' => 1, 'shortname' => 'C1']);
         $learner = $generator->create_user(['firstname' => '=cmd', 'lastname' => 'Learner']);

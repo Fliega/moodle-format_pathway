@@ -65,6 +65,7 @@ class provider implements
             'box' => 'privacy:metadata:review:box',
             'nextreview' => 'privacy:metadata:review:nextreview',
             'reason' => 'privacy:metadata:review:reason',
+            'timecreated' => 'privacy:metadata:review:timecreated',
             'timemodified' => 'privacy:metadata:review:timemodified',
         ], 'privacy:metadata:review');
         $collection->add_database_table('format_pathway_plan', [
@@ -72,6 +73,7 @@ class provider implements
             'userid' => 'privacy:metadata:plan:userid',
             'targetdate' => 'privacy:metadata:plan:targetdate',
             'dailygoal' => 'privacy:metadata:plan:dailygoal',
+            'timecreated' => 'privacy:metadata:plan:timecreated',
             'timemodified' => 'privacy:metadata:plan:timemodified',
         ], 'privacy:metadata:plan');
         $collection->add_database_table('format_pathway_badge', [
@@ -159,12 +161,16 @@ class provider implements
                     'box' => (int) $record->box,
                     'nextreview' => transform::datetime($record->nextreview),
                     'reason' => $record->reason,
+                    'timecreated' => transform::datetime($record->timecreated),
+                    'timemodified' => transform::datetime($record->timemodified),
                 ];
             }
             if ($plan = $DB->get_record('format_pathway_plan', $key)) {
                 $data['plan'] = [
                     'targetdate' => transform::datetime($plan->targetdate),
                     'dailygoal' => (int) $plan->dailygoal,
+                    'timecreated' => transform::datetime($plan->timecreated),
+                    'timemodified' => transform::datetime($plan->timemodified),
                 ];
             }
             foreach ($DB->get_records('format_pathway_badge', $key, 'id ASC') as $record) {

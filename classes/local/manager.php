@@ -529,20 +529,40 @@ class manager {
      */
     public function add_review(int $cmid, string $reason = 'manual'): void {
         global $DB;
-        if ($DB->record_exists('format_pathway_review', ['userid' => $this->userid, 'cmid' => $cmid])) {
+        $key = ['userid' => $this->userid, 'cmid' => $cmid];
+        if ($DB->record_exists('format_pathway_review', $key)) {
             return;
         }
         $now = time();
-        $DB->insert_record('format_pathway_review', (object) [
+        $this->insert_once('format_pathway_review', $key, [
             'courseid' => $this->course->id,
-            'userid' => $this->userid,
-            'cmid' => $cmid,
             'box' => 1,
             'nextreview' => $now,
             'reason' => $reason,
             'timecreated' => $now,
             'timemodified' => $now,
         ]);
+    }
+
+    /**
+     * Inserts the one record a learner can have. After a double click or in two tabs, two requests find nothing at the same
+     * time; the second one meets the unique key and changes the record of the first instead of failing.
+     *
+     * @param string $table Table.
+     * @param array $key Fields of the unique key.
+     * @param array $fields Other fields.
+     */
+    private function insert_once(string $table, array $key, array $fields): void {
+        global $DB;
+        try {
+            $DB->insert_record($table, (object) ($key + $fields));
+        } catch (\dml_write_exception $exception) {
+            $id = $DB->get_field($table, 'id', $key);
+            if (!$id) {
+                throw $exception;
+            }
+            $DB->update_record($table, (object) (['id' => $id] + $fields));
+        }
     }
 
     /**
@@ -719,12 +739,12 @@ class manager {
             $DB->update_record('format_pathway_plan', $existing);
             return;
         }
-        $DB->insert_record('format_pathway_plan', (object) ($key + [
+        $this->insert_once('format_pathway_plan', $key, [
             'targetdate' => $targetdate,
             'dailygoal' => $dailygoal,
             'timecreated' => $now,
             'timemodified' => $now,
-        ]));
+        ]);
     }
 
     /**
@@ -929,7 +949,7 @@ class manager {
             $DB->update_record('format_pathway_board', $existing);
             return;
         }
-        $DB->insert_record('format_pathway_board', (object) ($key + ['nickname' => $nickname, 'timecreated' => time()]));
+        $this->insert_once('format_pathway_board', $key, ['nickname' => $nickname, 'timecreated' => time()]);
     }
 
     /**
@@ -968,7 +988,7 @@ class manager {
             (int) groups_get_course_groupmode($this->course) === SEPARATEGROUPS &&
             !has_capability('moodle/site:accessallgroups', $context, $this->userid)
         ) {
-            $groupids = array_keys(groups_get_all_groups($this->course->id, $this->userid));
+            $groupids = array_keys(groups_get_all_groups($this->course->id, $this->userid, 0, 'g.*', false, true));
             if (!$groupids) {
                 return ['b.userid = :viewerid', ['viewerid' => $this->userid]];
             }
